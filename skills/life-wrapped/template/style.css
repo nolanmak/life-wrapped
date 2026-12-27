@@ -1,0 +1,51 @@
+@font-face { font-family: Archivo; src: url(fonts/Archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #16130f; overflow: hidden; }
+#stage { position: absolute; transform-origin: 0 0; overflow: hidden; font-family: Archivo, "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+/* --u is 1% of the short side, so one design fits every shape. */
+.slide { position: absolute; inset: 0; background: var(--bg); color: var(--fg); visibility: hidden; overflow: hidden; }
+.big { font-weight: 900; font-stretch: 125%; line-height: .84; letter-spacing: -.045em; }
+.tight { font-weight: 800; font-stretch: 100%; line-height: 1; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.small { font-weight: 600; font-size: calc(var(--u) * 3.7); line-height: 1.25; }
+
+/* Opening: the year, one digit a beat, set as large as the frame allows */
+.intro .digits { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; padding: calc(var(--u) * 21) calc(var(--u) * 4) calc(var(--u) * 28); }
+.intro .digits span { display: grid; place-items: center; font-size: calc(var(--u) * 72); line-height: .7; font-weight: 900; font-stretch: 100%; letter-spacing: -.05em; }
+.intro .who { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); bottom: calc(var(--u) * 17); font-size: calc(var(--u) * 7.4); }
+
+.numbers .count { position: absolute; left: calc(var(--u) * 6); top: calc(var(--u) * 24); font-size: calc(var(--u) * 41); letter-spacing: -.015em; }
+.numbers .what { position: absolute; left: calc(var(--u) * 7); top: calc(var(--u) * 63); font-size: calc(var(--u) * 8.4); right: calc(var(--u) * 7); }
+.numbers .months { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); bottom: calc(var(--u) * 30); height: calc(var(--u) * 48); display: grid; grid-template-columns: repeat(12, 1fr); gap: calc(var(--u) * 1.1); align-items: end; }
+.numbers .months div { position: relative; background: var(--fg); transform-origin: bottom; min-height: 3px; }
+.numbers .months div.peak { background: var(--hot); }
+.numbers .labels { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); bottom: calc(var(--u) * 24.5); display: grid; grid-template-columns: repeat(12, 1fr); gap: calc(var(--u) * 1.1); text-align: center; }
+.numbers .labels .small { font-size: calc(var(--u) * 3.2); }
+
+.moment .month { position: absolute; left: calc(var(--u) * 6); top: calc(var(--u) * 17); font-size: calc(var(--u) * 25); white-space: nowrap; }
+.moment .day { position: absolute; right: calc(var(--u) * 7); top: calc(var(--u) * 17.6); font-size: calc(var(--u) * 11); }
+.moment .frame { position: absolute; overflow: hidden; background: #0002; }
+.moment .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.moment .text { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); top: calc(var(--u) * 126); height: calc(var(--u) * 25); font-size: calc(var(--u) * 9.4); }
+.moment .meta { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); top: calc(var(--u) * 155); }
+.moment.plain .text { top: calc(var(--u) * 52); height: calc(var(--u) * 92); font-size: calc(var(--u) * 17); }
+
+.outro .wall { position: absolute; inset: 0; display: grid; gap: calc(var(--u) * 1); }
+.outro .wall img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.outro .band { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 26); background: var(--bg); padding: calc(var(--u) * 6) calc(var(--u) * 7); }
+.outro .band .tight { font-size: calc(var(--u) * 12.5); }
+
+/* Landscape and square: words beside the picture */
+.side .intro .digits { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; padding: 0 calc(var(--u) * 4) calc(var(--u) * 14); }
+.side .intro .digits span { font-size: calc(var(--w) * .37); }
+.side .intro .who { bottom: calc(var(--u) * 7); }
+.side .numbers .count { top: calc(var(--u) * 14); font-size: calc(var(--u) * 36); }
+.side .numbers .what { top: calc(var(--u) * 50); right: 54%; font-size: calc(var(--u) * 6); }
+.side .numbers .months, .side .numbers .labels { left: 50%; }
+.side .numbers .months { bottom: calc(var(--u) * 14); height: calc(var(--u) * 62); }
+.side .numbers .labels { bottom: calc(var(--u) * 8); }
+.side .moment .month { top: calc(var(--u) * 8); font-size: calc(var(--w) * .105); }
+.side .moment .day { right: auto; left: calc(var(--u) * 7); top: calc(var(--u) * 8 + var(--w) * .1); font-size: calc(var(--u) * 7); }
+.side .moment .text, .side .moment.plain .text { top: auto; bottom: calc(var(--u) * 15); height: calc(var(--u) * 42); right: 53%; font-size: calc(var(--u) * 8.6); display: flex; flex-direction: column; justify-content: end; }
+.side .moment.plain .text { right: calc(var(--u) * 7); font-size: calc(var(--u) * 13); height: calc(var(--u) * 50); }
+.side .moment .meta { top: auto; bottom: calc(var(--u) * 7); right: 51%; font-size: calc(var(--u) * 2.9); white-space: nowrap; }
+.side .outro .band { bottom: calc(var(--u) * 10); right: auto; }

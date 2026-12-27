@@ -1,0 +1,53 @@
+[
+ {
+  "id": "linkedin:1",
+  "significance": 9,
+  "side": "professional",
+  "headline": "Quit insurance to bake bread"
+ },
+ {
+  "id": "instagram:2",
+  "significance": 10,
+  "side": "professional",
+  "headline": "Opened Rivera Bakery",
+  "event": "open"
+ },
+ {
+  "id": "linkedin:3",
+  "significance": 10,
+  "side": "professional",
+  "headline": "Opened Rivera Bakery",
+  "event": "open"
+ },
+ {
+  "id": "instagram:4",
+  "significance": 8.5,
+  "side": "personal",
+  "headline": "Crouton moved in"
+ },
+ {
+  "id": "instagram:5",
+  "significance": 7.5,
+  "side": "personal",
+  "headline": "Walked 41 miles with one blister"
+ },
+ {
+  "id": "x:6",
+  "significance": 2,
+  "side": "professional",
+  "headline": ""
+ },
+ {
+  "id": "linkedin:7",
+  "significance": 8,
+  "side": "professional",
+  "headline": "First talk, 200 people, nobody left"
+ },
+ {
+  "id": "instagram:8",
+  "significance": 9,
+  "side": "personal",
+  "headline": "Said goodbye to Grandpa",
+  "sensitive": true
+ }
+]

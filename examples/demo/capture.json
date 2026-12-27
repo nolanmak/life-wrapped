@@ -1,0 +1,167 @@
+{
+ "year": 2026,
+ "platforms": {
+  "linkedin": {
+   "handle": "samrivera",
+   "complete": true
+  },
+  "instagram": {
+   "handle": "samrivera",
+   "complete": true
+  },
+  "x": {
+   "handle": "samrivera",
+   "complete": true
+  }
+ },
+ "posts": [
+  {
+   "id": "linkedin:1",
+   "platform": "linkedin",
+   "key": "1",
+   "url": null,
+   "date": "2026-01-20T17:00:00.000Z",
+   "own": true,
+   "text": "I handed in my notice today. After nine years in insurance, I am going to bake bread for a living.",
+   "likes": 214,
+   "comments": 61,
+   "shares": 9,
+   "views": null,
+   "files": [],
+   "folder": "posts/art",
+   "problems": []
+  },
+  {
+   "id": "instagram:2",
+   "platform": "instagram",
+   "key": "2",
+   "url": null,
+   "date": "2026-03-14T17:00:00.000Z",
+   "own": true,
+   "text": "Doors open. We sold out by 10:40.",
+   "likes": 388,
+   "comments": 74,
+   "shares": null,
+   "views": null,
+   "files": [
+    {
+     "type": "image",
+     "file": "bakery.png"
+    }
+   ],
+   "folder": "posts/art",
+   "problems": []
+  },
+  {
+   "id": "linkedin:3",
+   "platform": "linkedin",
+   "key": "3",
+   "url": null,
+   "date": "2026-03-15T17:00:00.000Z",
+   "own": true,
+   "text": "Yesterday we opened Rivera Bakery and sold out by 10:40 in the morning.",
+   "likes": 301,
+   "comments": 58,
+   "shares": 12,
+   "views": null,
+   "files": [],
+   "folder": "posts/art",
+   "problems": []
+  },
+  {
+   "id": "instagram:4",
+   "platform": "instagram",
+   "key": "4",
+   "url": null,
+   "date": "2026-05-02T17:00:00.000Z",
+   "own": true,
+   "text": "This is Crouton. Crouton lives with us now.",
+   "likes": 512,
+   "comments": 96,
+   "shares": null,
+   "views": null,
+   "files": [
+    {
+     "type": "image",
+     "file": "dog.png"
+    }
+   ],
+   "folder": "posts/art",
+   "problems": []
+  },
+  {
+   "id": "instagram:5",
+   "platform": "instagram",
+   "key": "5",
+   "url": null,
+   "date": "2026-07-19T17:00:00.000Z",
+   "own": true,
+   "text": "Four days, 41 miles, one blister.",
+   "likes": 176,
+   "comments": 21,
+   "shares": null,
+   "views": null,
+   "files": [
+    {
+     "type": "image",
+     "file": "mountain.png"
+    }
+   ],
+   "folder": "posts/art",
+   "problems": []
+  },
+  {
+   "id": "x:6",
+   "platform": "x",
+   "key": "6",
+   "url": null,
+   "date": "2026-08-08T17:00:00.000Z",
+   "own": true,
+   "text": "hot take: the crust is the point",
+   "likes": 44,
+   "comments": 12,
+   "shares": 3,
+   "views": null,
+   "files": [],
+   "folder": "posts/art",
+   "problems": []
+  },
+  {
+   "id": "linkedin:7",
+   "platform": "linkedin",
+   "key": "7",
+   "url": null,
+   "date": "2026-10-09T17:00:00.000Z",
+   "own": true,
+   "text": "I gave my first talk, about pricing a loaf honestly. 200 people came. Nobody left.",
+   "likes": 267,
+   "comments": 40,
+   "shares": 15,
+   "views": null,
+   "files": [
+    {
+     "type": "image",
+     "file": "stage.png"
+    }
+   ],
+   "folder": "posts/art",
+   "problems": []
+  },
+  {
+   "id": "instagram:8",
+   "platform": "instagram",
+   "key": "8",
+   "url": null,
+   "date": "2026-11-26T17:00:00.000Z",
+   "own": true,
+   "text": "Rough month. Miss you, Grandpa.",
+   "likes": 240,
+   "comments": 80,
+   "shares": null,
+   "views": null,
+   "files": [],
+   "folder": "posts/art",
+   "problems": []
+  }
+ ]
+}

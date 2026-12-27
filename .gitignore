@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+
+# Never commit an archive: it is someone's posts.
+life-wrapped-20*/
+/capture.json
+/verdicts.json
+/story.json
+
+# Made by running the demo
+examples/demo/build/
+examples/demo/stills/
+examples/demo/story.json
+examples/demo/*.mp4
