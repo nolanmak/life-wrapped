@@ -19,6 +19,7 @@ const USAGE = `Life Wrapped: your year on social media, as a short video.
   --profile <name>        Chrome profile, if TabAgent has more than one
   --focus professional | personal | mix
   --max 10                Most moments to include
+  --stats                 Add like and comment counts, and a totals slide
   --name, --title, --closing    Words on the opening and closing slides
   --size story | wide | square
   --music <file> | none   Default: a built-in track
@@ -28,7 +29,7 @@ const PLATFORMS = ["linkedin", "instagram", "x", "facebook"];
 const fail = (m) => { throw Object.assign(new Error(m), { plain: true }); };
 
 async function main() {
-  const { values: o, positionals: [cmd, ...rest] } = parseArgs({ allowPositionals: true, options: { ...options, handle: { type: "string", multiple: true }, help: { type: "boolean" } } });
+  const { values: o, positionals: [cmd, ...rest] } = parseArgs({ allowPositionals: true, options: { ...options, handle: { type: "string", multiple: true }, stats: { type: "boolean" }, help: { type: "boolean" } } });
   if (!cmd || o.help) return console.log(USAGE);
   const now = new Date();
   const year = o.year === undefined ? now.getFullYear() - (now.getMonth() === 0 ? 1 : 0) : Number(o.year);
@@ -63,11 +64,15 @@ async function main() {
     return;
   }
   if (!["check", "stills", "render"].includes(cmd)) fail(`Unknown command: ${cmd}\n\n${USAGE}`);
-  const { buildStory } = await import("./lib/story.mjs");
-  const story = buildStory(capture, await read("verdicts.json"), { name: o.name ?? Object.values(capture.platforms)[0]?.handle ?? "You", focus, max, title: o.title, closing: o.closing });
+  const { buildStory, leftOut } = await import("./lib/story.mjs");
+  const verdicts = await read("verdicts.json");
+  const story = buildStory(capture, verdicts, { name: o.name ?? Object.values(capture.platforms)[0]?.handle ?? "You", focus, max, title: o.title, stats: o.stats, closing: o.closing });
   await fs.writeFile(path.join(out, "story.json"), JSON.stringify(story, null, 2));
   if (cmd === "check") {
-    for (const s of story.slides) if (s.type === "moment") console.log(`${s.date.slice(0, 10)}  ${s.headline}  [${s.side}, ${s.platforms.join("+")}, ${s.score.toFixed(2)}]  ${s.media?.file ?? "no media"}`);
+    for (const s of story.slides) if (s.type === "moment") console.log(`${s.date.slice(0, 10)}  ${s.headline}  [${s.side}, ${s.platforms.join("+")}, ${s.score.toFixed(2)}]  ${s.media.length ? `${s.media.length} from ${s.media[0].file}` : "no media"}`);
+    const missed = leftOut(capture.posts, verdicts, { focus, max });
+    if (missed.length) console.log(`\nLeft out (${missed.length}). Show these to the user:`);
+    for (const m of missed) console.log(`${m.date.slice(0, 10)}  ${m.headline}  [${m.why}, ${m.score.toFixed(2)}]`);
     return;
   }
   const { render, stills } = await import("./lib/render.mjs");

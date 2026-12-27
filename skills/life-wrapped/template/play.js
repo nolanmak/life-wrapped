@@ -27,8 +27,8 @@ const make = {
     const who = el("who tight", s.title || `${s.name}, this was your year`);
     root.append(d, who);
     return (t) => {
-      digits.forEach((e, i) => { const p = out((t - i * beat) / 0.5); e.style.transform = `translateY(${(1 - p) * (i % 2 ? -1 : 1) * 130}%)`; e.style.opacity = t < i * beat ? 0 : 1; });
-      const p = out((t - 4 * beat) / 0.5);
+      digits.forEach((e, i) => { const p = out((t - i * beat / 2) / 0.4); e.style.transform = `translateY(${(1 - p) * (i % 2 ? -1 : 1) * 130}%)`; e.style.opacity = t < (i * beat) / 2 ? 0 : 1; });
+      const p = out((t - 2 * beat) / 0.35);
       who.style.opacity = p; who.style.transform = `translateY(${(1 - p) * 6 * u}px)`;
     };
   },
@@ -53,32 +53,35 @@ const make = {
     text.append(words);
     const meta = el("meta small", [s.platforms.map((p) => NAMES[p] ?? p).join(" and "), s.likes ? plural(s.likes, "like") : "", s.comments ? plural(s.comments, "comment") : ""].filter(Boolean).join(", "));
     root.append(month, day, text, meta);
-    let frame, img, shown = 0;
-    const tilt = i % 2 ? 1.4 : -1.4;
-    if (s.show) {
-      const first = await loaded(s.show.first);
-      frame = el("frame"); img = document.createElement("img"); img.src = s.show.first;
-      if (s.position) img.style.objectPosition = s.position;
+    const pile = [], area = side ? { x: S.width * 0.5, y: 8 * u, w: S.width * 0.5 - 8 * u, h: S.height - 16 * u } : { x: 7 * u, y: 45.5 * u, w: 86 * u, h: 76 * u };
+    for (const [j, m] of (s.show ?? []).entries()) {
+      const first = await loaded(m.first), frame = el("frame"), img = document.createElement("img");
+      img.src = m.first;
+      if (!j && s.position) img.style.objectPosition = s.position;
       frame.append(img); root.append(frame);
-      const area = side ? { x: S.width * 0.5, y: 8 * u, w: S.width * 0.5 - 8 * u, h: S.height - 16 * u } : { x: 7 * u, y: 45.5 * u, w: 86 * u, h: 76 * u };
       const ratio = Math.max(0.72, Math.min(1.6, first.naturalWidth / first.naturalHeight));
-      const w = Math.min(area.w, area.h * ratio), h = w / ratio;
-      const left = side ? area.x + (area.w - w) / 2 : i % 2 ? area.x + area.w - w : area.x;
-      Object.assign(frame.style, { width: w + "px", height: h + "px", left: left + "px", top: area.y + (area.h - h) / (side ? 2 : 1.6) + "px" });
-    } else root.classList.add("plain");
+      // In a pile, each photo is a little smaller and swaps sides, so the ones below still show.
+      const k = s.show.length > 1 ? 0.94 : 1, w = Math.min(area.w * k, area.h * k * ratio), h = w / ratio;
+      const right = (i + j) % 2, sway = [0.5, 0.15, 0.85, 0.35, 0.65, 0.5][j % 6];
+      Object.assign(frame.style, { width: w + "px", height: h + "px", left: area.x + (area.w - w) * right + "px", top: area.y + (area.h - h) * (s.show.length > 1 ? sway : side ? 0.5 : 0.625) + "px" });
+      pile.push({ frame, img, m, tilt: (right ? 1.4 : -1.4) * (1 + (j % 3) * 0.6), at: j ? j * S.photo : beat / 4, shown: 0 });
+    }
+    if (!pile.length) root.classList.add("plain");
     fit(text, words);
     return async (t) => {
       const m = out(t / 0.45); month.style.transform = `translateX(${(1 - m) * -60}%)`;
       const d = out((t - beat / 2) / 0.4); day.style.opacity = d;
       const w = out((t - beat) / 0.5); text.style.opacity = w; text.style.transform = `translateY(${(1 - w) * 6 * u}px)`;
       meta.style.opacity = out((t - beat * 2) / 0.5);
-      if (!frame) return;
-      const f = out((t - beat / 4) / 0.6);
-      frame.style.transform = `translateY(${(1 - f) * S.height * 0.7}px) rotate(${tilt + (1 - f) * tilt * 6}deg)`;
-      img.style.transform = `scale(${1.02 + t * 0.012})`;
-      if (s.show.frames) {
-        const n = Math.max(1, Math.min(s.show.count, Math.floor(t * S.fps + 1e-6) + 1));
-        if (n !== shown) { shown = n; img.src = `${s.show.frames}/${String(n).padStart(4, "0")}.jpg`; await img.decode().catch(() => {}); }
+      for (const p of pile) {
+        const since = t - p.at, f = out(since / (p === pile[0] ? 0.6 : 0.35));
+        p.frame.style.visibility = since < 0 ? "hidden" : "inherit";
+        if (since < 0) continue;
+        p.frame.style.transform = `translateY(${(1 - f) * S.height * 0.7}px) rotate(${p.tilt + (1 - f) * p.tilt * 6}deg)`;
+        p.img.style.transform = `scale(${1.02 + since * 0.012})`;
+        if (!p.m.frames) continue;
+        const n = Math.max(1, Math.min(p.m.count, Math.floor(since * S.fps + 1e-6) + 1));
+        if (n !== p.shown) { p.shown = n; p.img.src = `${p.m.frames}/${String(n).padStart(4, "0")}.jpg`; await p.img.decode().catch(() => {}); }
       }
     };
   },

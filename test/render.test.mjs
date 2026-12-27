@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { timeline, SIZES, inside } from "../skills/life-wrapped/scripts/lib/render.mjs";
+import { timeline, SIZES, inside, blackBars } from "../skills/life-wrapped/scripts/lib/render.mjs";
 import { BAR, makeTrack } from "../skills/life-wrapped/scripts/lib/music.mjs";
 
 const slide = (type, o = {}) => ({ type, ...o });
@@ -14,6 +14,10 @@ test("slides change on the bar line, so cuts land on the beat", () => {
   assert.equal(t.slides[0].start, 0);
   for (const s of t.slides) assert.ok(Math.abs(s.start / BAR - Math.round(s.start / BAR)) < 1e-9);
   assert.equal(t.duration, t.slides.at(-1).start + t.slides.at(-1).length);
+});
+test("every photo gets two beats, so a bigger pile gets a longer slide", () => {
+  const bars = (n) => Math.round(timeline([slide("moment", { media: Array(n).fill({}) })]).duration / BAR);
+  assert.deepEqual([0, 1, 4, 5, 6].map(bars), [2, 2, 2, 3, 3]);
 });
 test("video sizes are even, as H.264 needs", () => {
   for (const [w, h] of Object.values(SIZES)) assert.ok(w % 2 === 0 && h % 2 === 0);
@@ -36,6 +40,15 @@ test("the soundtrack is a stereo WAV of the right length that never clips and en
   assert.ok(wav.equals(makeTrack(6)), "same input, same track");
 });
 
+test("only matching black bars are cropped, not a dark photo", () => {
+  assert.equal(blackBars([1000, 1250], [1000, 750, 0, 250]), "crop=1000:750:0:250");
+  assert.equal(blackBars([1000, 1250], [600, 1250, 200, 0]), "crop=600:1250:200:0");
+  assert.equal(blackBars([1000, 1250], [1000, 800, 0, 450]), null, "dark on one side is a night sky");
+  assert.equal(blackBars([1000, 1250], [1000, 1240, 0, 5]), null, "a few pixels aren't bars");
+  assert.equal(blackBars([1000, 1250], [200, 200, 400, 525]), null, "a small light in the dark is the picture");
+  assert.equal(blackBars([1000, 1250], null), null);
+});
+
 const have = (cmd) => { try { execFileSync(cmd, ["-version"], { stdio: "ignore" }); return true; } catch { return false; } };
 test("renders a playable video from a story", { skip: !have("ffmpeg") && "ffmpeg is not installed", timeout: 180_000 }, async (t) => {
   const { render, findChrome } = await import("../skills/life-wrapped/scripts/lib/render.mjs");
@@ -43,9 +56,10 @@ test("renders a playable video from a story", { skip: !have("ffmpeg") && "ffmpeg
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lw-render-"));
   await fs.mkdir(path.join(dir, "posts"));
   execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x400:d=2:r=30", "-pix_fmt", "yuv420p", path.join(dir, "posts/a.mp4")]);
+  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=s=400x300", "-frames:v", "1", path.join(dir, "posts/b.jpg")]);
   const story = { year: 2026, name: "Sam", slides: [
     { type: "intro", name: "Sam", year: 2026 },
-    { type: "moment", id: "x:1", date: "2026-05-01T12:00:00Z", headline: "Opened the <b>bakery</b>", platforms: ["x"], likes: 5, media: { type: "video", file: "posts/a.mp4" } },
+    { type: "moment", id: "x:1", date: "2026-05-01T12:00:00Z", headline: "Opened the <b>bakery</b>", platforms: ["x"], likes: 5, media: [{ type: "video", file: "posts/a.mp4" }, { type: "image", file: "posts/b.jpg" }] },
   ] };
   const file = await render({ story, out: dir, size: "test", fps: 6, file: path.join(dir, "v.mp4") });
   const info = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_streams", "-show_format", "-of", "json", file]));
