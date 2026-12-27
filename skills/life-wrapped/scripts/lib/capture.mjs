@@ -5,10 +5,11 @@ import { Collector, scrollFeed, yearRange } from "./collect.mjs";
 import { archivePosts, csv, indexHtml, saveMedia } from "./archive.mjs";
 import * as linkedin from "./platforms/linkedin.mjs";
 import * as instagram from "./platforms/instagram.mjs";
+import * as stories from "./platforms/stories.mjs";
 import * as x from "./platforms/x.mjs";
 import * as facebook from "./platforms/facebook.mjs";
 
-export const PLATFORMS = { linkedin, instagram, x, facebook };
+export const PLATFORMS = { linkedin, instagram, stories, x, facebook };
 const log = (s) => process.stderr.write(s + "\n");
 
 async function fetchText(url) {
@@ -105,6 +106,8 @@ const visitors = {
     await sleep(2500);
     return { screenshot: await screenshot(tab, dir), files: await saveMedia(dir, p.media ?? []) };
   },
+  // The archive tile is the whole picture. Video stories give their first frame.
+  async stories(tab, p, dir) { return { files: await saveMedia(dir, p.media) }; },
   // No permalinks on Facebook: the words, date and counts are what we keep.
   async facebook() { return { files: [] }; },
 };
@@ -123,7 +126,7 @@ export async function capture({ platforms, year, out, handles = {}, profile, lim
           const { posts, summary } = await list(name, tab, range, handles[name]);
           const done = await archivePosts({
             out, posts: limit ? posts.slice(-limit) : posts,
-            visit: async (p, dir) => { const r = await visitors[name](tab, p, dir); await pause(1500); return r; },
+            visit: async (p, dir) => { const r = await visitors[name](tab, p, dir); if (name !== "stories") await pause(1500); return r; },
             onProgress: (p, i, n) => log(`${name}: ${i}/${n} ${p.date.slice(0, 10)} ${p.problems.length ? "PROBLEM " + p.problems[0] : (p.files?.length ?? 0) + " files"}`),
           });
           previous.platforms[name] = { ...summary, capturedAt: new Date().toISOString(), problems: done.filter((p) => p.problems.length).length };

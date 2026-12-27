@@ -6,7 +6,7 @@ stage.classList.toggle("side", side);
 
 // Flat poster colours. Each slide takes the next pair, so months change colour.
 const INKS = [["#ff4b2b", "#16130f", "#fff"], ["#f4efe6", "#16130f", "#ff4b2b"], ["#2438e0", "#fff", "#ffb800"], ["#ffb800", "#16130f", "#2438e0"], ["#0f7a5a", "#f4efe6", "#ffb800"], ["#ff9ecb", "#16130f", "#2438e0"], ["#16130f", "#f4efe6", "#ff4b2b"]];
-const NAMES = { linkedin: "LinkedIn", instagram: "Instagram", x: "X", facebook: "Facebook" };
+const NAMES = { linkedin: "LinkedIn", instagram: "Instagram", stories: "Instagram story", x: "X", facebook: "Facebook" };
 const el = (cls, text) => { const e = document.createElement("div"); e.className = cls; if (text != null) e.textContent = text; return e; };
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const out = (v) => 1 - (1 - clamp(v)) ** 4;
@@ -59,7 +59,7 @@ const make = {
       img.src = m.first;
       if (!j && s.position) img.style.objectPosition = s.position;
       frame.append(img); root.append(frame);
-      const ratio = Math.max(0.72, Math.min(1.6, first.naturalWidth / first.naturalHeight));
+      const ratio = Math.max(0.5625, Math.min(1.6, first.naturalWidth / first.naturalHeight));
       // In a pile, each photo is a little smaller and swaps sides, so the ones below still show.
       const k = s.show.length > 1 ? 0.94 : 1, w = Math.min(area.w * k, area.h * k * ratio), h = w / ratio;
       const right = (i + j) % 2, sway = [0.5, 0.15, 0.85, 0.35, 0.65, 0.5][j % 6];

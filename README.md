@@ -54,7 +54,7 @@ Sites may limit automated reading in their terms. It goes slowly and only throug
 | X | exact | exact | first picture only, no videos |
 | Facebook | the day | often no likes | none: words only |
 
-Stories aren't read. When a feed stops loading before January, it says so rather than pretending the year is complete. [More on each platform](skills/life-wrapped/references/platforms.md).
+Instagram stories are read only if you ask, and video stories give a still. When a feed stops loading before January, it says so rather than pretending the year is complete. [More on each platform](skills/life-wrapped/references/platforms.md).
 
 These sites change often. If one stops working, please open an issue.
 
