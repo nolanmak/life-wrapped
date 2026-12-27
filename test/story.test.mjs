@@ -110,3 +110,10 @@ test("moments that missed the cut are reported, with sensitive ones marked", () 
   const v = [verdict("x:1", { significance: 9 }), verdict("x:2", { significance: 6 }), verdict("x:3", { sensitive: true }), verdict("x:4", { significance: 2 })];
   assert.deepEqual(leftOut(posts, v, { max: 1 }).map((m) => [m.id, m.why]), [["x:2", "scored lower"], ["x:3", "sensitive, ask first"]]);
 });
+test("a month without a day sorts to the end of that month and hides the day", () => {
+  const posts = [post("x:1", { date: "2026-09-16T12:00:00Z" }), post("x:2", { date: "2026-08-20T12:00:00Z" }), post("x:3", { date: "2026-09-01T12:00:00Z" })];
+  const picks = choose(posts, [verdict("x:1", { date: "2026-08" }), verdict("x:2"), verdict("x:3")]);
+  assert.deepEqual(picks.map((p) => p.id), ["x:2", "x:1", "x:3"]);
+  assert.equal(picks[1].monthOnly, true);
+  assert.deepEqual(checkVerdicts(posts.slice(0, 1), [verdict("x:1", { date: "2026-08" })]), []);
+});

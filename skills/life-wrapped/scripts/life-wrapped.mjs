@@ -18,13 +18,14 @@ const USAGE = `Life Wrapped: your year on social media, as a short video.
   --handle x=<name>       Use this account instead of the signed-in one
   --profile <name>        Chrome profile, if TabAgent has more than one
   --focus professional | personal | mix
+  --cut <name>            A second version, judged in verdicts-<name>.json
   --max 10                Most moments to include
   --stats                 Add like and comment counts, and a totals slide
   --name, --title, --closing    Words on the opening and closing slides
   --size story | wide | square
   --music <file> | none   Default: a built-in track
 `;
-const options = Object.fromEntries(["year", "out", "profile", "focus", "max", "name", "title", "closing", "size", "music", "limit"].map((k) => [k, { type: "string" }]));
+const options = Object.fromEntries(["year", "out", "profile", "focus", "max", "name", "title", "closing", "size", "cut", "music", "limit"].map((k) => [k, { type: "string" }]));
 const PLATFORMS = ["linkedin", "instagram", "x", "facebook"];
 const fail = (m) => { throw Object.assign(new Error(m), { plain: true }); };
 
@@ -37,8 +38,10 @@ async function main() {
   const out = path.resolve(o.out ?? path.join(os.homedir(), "Downloads", `life-wrapped-${year}`));
   const focus = o.focus ?? "mix", max = Number(o.max ?? 10), size = o.size ?? "story";
   if (!["professional", "personal", "mix"].includes(focus)) fail("--focus must be professional, personal or mix");
-  if (!Number.isInteger(max) || max < 1 || max > 40) fail("--max must be 1 to 40");
+  if (!Number.isInteger(max) || max < 1 || max > 150) fail("--max must be 1 to 150");
   if (!["story", "wide", "square"].includes(size)) fail("--size must be story, wide or square");
+
+  if (o.cut !== undefined && !/^[\w-]+$/.test(o.cut)) fail("--cut is a plain name, such as professional");
 
   if (cmd === "capture") {
     if (!rest.length) fail(`Name at least one platform: ${PLATFORMS.join(", ")}`);
@@ -65,7 +68,7 @@ async function main() {
   }
   if (!["check", "stills", "render"].includes(cmd)) fail(`Unknown command: ${cmd}\n\n${USAGE}`);
   const { buildStory, leftOut } = await import("./lib/story.mjs");
-  const verdicts = await read("verdicts.json");
+  const verdicts = await read(o.cut ? `verdicts-${o.cut}.json` : "verdicts.json");
   const story = buildStory(capture, verdicts, { name: o.name ?? Object.values(capture.platforms)[0]?.handle ?? "You", focus, max, title: o.title, stats: o.stats, closing: o.closing });
   await fs.writeFile(path.join(out, "story.json"), JSON.stringify(story, null, 2));
   if (cmd === "check") {
@@ -77,7 +80,7 @@ async function main() {
   }
   const { render, stills } = await import("./lib/render.mjs");
   if (cmd === "stills") return console.log(await stills({ story, out, size }));
-  const file = path.join(out, `life-wrapped-${capture.year}${size === "story" ? "" : "-" + size}.mp4`);
+  const file = path.join(out, `life-wrapped-${capture.year}${o.cut ? "-" + o.cut : ""}${size === "story" ? "" : "-" + size}.mp4`);
   await render({ story, out, size, music: o.music, file, onProgress: (n, all) => process.stderr.write(`\rfilming ${Math.round((n / all) * 100)}%`) });
   process.stderr.write("\n");
   console.log(file);

@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { timeline, SIZES, inside, blackBars } from "../skills/life-wrapped/scripts/lib/render.mjs";
+import { timeline, SIZES, inside, blackBars, spread } from "../skills/life-wrapped/scripts/lib/render.mjs";
 import { BAR, makeTrack } from "../skills/life-wrapped/scripts/lib/music.mjs";
 
 const slide = (type, o = {}) => ({ type, ...o });
@@ -15,9 +15,18 @@ test("slides change on the bar line, so cuts land on the beat", () => {
   for (const s of t.slides) assert.ok(Math.abs(s.start / BAR - Math.round(s.start / BAR)) < 1e-9);
   assert.equal(t.duration, t.slides.at(-1).start + t.slides.at(-1).length);
 });
-test("every photo gets two beats, so a bigger pile gets a longer slide", () => {
-  const bars = (n) => Math.round(timeline([slide("moment", { media: Array(n).fill({}) })]).duration / BAR);
-  assert.deepEqual([0, 1, 4, 5, 6].map(bars), [2, 2, 2, 3, 3]);
+test("every photo gets two beats; words and lone clips get longer", () => {
+  const bars = (media) => Math.round(timeline([slide("moment", { media })]).duration / BAR);
+  const photos = (n) => Array(n).fill({ type: "image" });
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => bars(photos(n))), [1, 1, 2, 2, 3, 3]);
+  assert.equal(bars([]), 2);
+  assert.equal(bars([{ type: "video" }]), 2);
+});
+test("the closing wall samples the whole year", () => {
+  const picks = spread(Array.from({ length: 70 }, (_, i) => i), 12);
+  assert.equal(picks.length, 12);
+  assert.deepEqual([picks[0], picks.at(-1)], [0, 69]);
+  assert.deepEqual(spread([1, 2, 3], 12), [1, 2, 3]);
 });
 test("video sizes are even, as H.264 needs", () => {
   for (const [w, h] of Object.values(SIZES)) assert.ok(w % 2 === 0 && h % 2 === 0);

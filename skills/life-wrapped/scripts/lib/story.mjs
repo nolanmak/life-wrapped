@@ -23,7 +23,7 @@ export function checkVerdicts(posts, verdicts) {
     seen.add(v.id);
     if (!(v.significance >= 0 && v.significance <= 10)) errors.push(`${v.id}: significance must be 0 to 10`);
     if (!["professional", "personal"].includes(v.side)) errors.push(`${v.id}: side must be professional or personal`);
-    if (v.date && !/^\d{4}-\d\d-\d\d$/.test(v.date)) errors.push(`${v.id}: date looks like 2026-06-13`);
+    if (v.date && !/^\d{4}-\d\d(-\d\d)?$/.test(v.date)) errors.push(`${v.id}: date looks like 2026-06-13, or 2026-06 for just the month`);
     if (!v.headline?.trim() && v.significance >= 4) errors.push(`${v.id}: needs a headline`);
     if ((v.headline ?? "").length > HEADLINE_MAX) errors.push(`${v.id}: headline is over ${HEADLINE_MAX} characters`);
   }
@@ -68,6 +68,12 @@ export function leftOut(posts, verdicts, options) {
   });
 }
 
+/** A month on its own sorts after everything else that month. */
+function dayOf(date) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, d ? m - 1 : m, d ?? 0, 12).toISOString();
+}
+
 /** Pick the moments: mostly what it meant, partly how people responded. */
 export function choose(posts, verdicts, { focus = "mix", max = 10 } = {}) {
   const byId = new Map(posts.map((p) => [p.id, p]));
@@ -83,11 +89,12 @@ export function choose(posts, verdicts, { focus = "mix", max = 10 } = {}) {
     group.sort((a, b) => b.significance - a.significance || rank.get(b.id) - rank.get(a.id));
     const lead = group[0], members = group.map((v) => byId.get(v.id));
     const off = focus !== "mix" && lead.side !== focus;
+    const on = group.find((v) => v.date)?.date;
     const base = 0.7 * (lead.significance / 10) + 0.3 * Math.max(...group.map((v) => rank.get(v.id)));
     return {
       id: lead.id, side: lead.side, headline: lead.headline, line: lead.line ?? null, kind: lead.kind ?? null,
-      date: group.find((v) => v.date) ? new Date(`${group.find((v) => v.date).date}T12:00:00`).toISOString() : members.map((p) => p.date).sort()[0], platforms: [...new Set(members.map((p) => p.platform))], urls: members.map((p) => p.url).filter(Boolean),
-      likes: sum(members, "likes"), comments: sum(members, "comments"),
+      date: on ? dayOf(on) : members.map((p) => p.date).sort()[0], platforms: [...new Set(members.map((p) => p.platform))], urls: members.map((p) => p.url).filter(Boolean),
+      monthOnly: on?.length === 7, likes: sum(members, "likes"), comments: sum(members, "comments"),
       media: mediaFor(members, group.find((v) => v.media)?.media, everyFile), clipStart: group.find((v) => v.clipStart != null)?.clipStart ?? 0, position: group.find((v) => v.position)?.position ?? null,
       keep: group.some((v) => v.keep), significance: lead.significance, score: base * (off ? 0.4 : 1),
     };

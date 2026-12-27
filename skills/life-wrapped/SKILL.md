@@ -51,7 +51,7 @@ Write `verdicts.json` in the archive folder, one entry per post:
 | `headline` | Needed from 4 up. At most 60 characters |
 | `event` | Same word on posts about the same thing, across platforms and dates. They become one moment. |
 | `media` | Photos and videos to show, as `<end of folder>/<file>`. A list of 2 to 6 is shown in that order, one landing on the last every two beats. A single name leads and the next three from that post follow. Without it, the first four are used. Photos may come from any captured post: name them the same way. **Pick them yourself** for anything likely to be in the video: vary people, place and detail, skip near-duplicates. |
-| `date` | The day it happened, as `2026-06-13`, when that differs from the day it was posted |
+| `date` | The day it happened, as `2026-06-13`, when that differs from the day it was posted. `2026-08` shows just the month |
 | `clipStart` | Seconds into the first item to start from, if it is a video |
 | `position` | Which part of the first picture to keep, such as `50% 20%` |
 | `sensitive` | See below |
@@ -75,8 +75,10 @@ LW render --name Sam --focus mix --max 10
 
 - `check` refuses until every post has a verdict, then lists the moments and everything left out. **Show the user both lists before filming**: they know which nights mattered. Use `keep` or a higher `--max` to bring moments in. Look for gaps, such as a year that starts in April.
 - `stills` makes a picture of each slide. **Look at every one.** Fix faces cut off, a headline that doesn't match its picture, or a dull photo when the post has a better one.
-- `render` writes the MP4. Each moment lasts about four seconds; 10 to 18 is a good length.
+- `render` writes the MP4. A moment lasts two to six seconds, depending on its photos; 10 to 18 is a good length unless they ask for more.
 - The video is about the posts. Like counts and totals are off; add `--stats` only if the user wants them.
+- **More than one version** (say, personal and professional): write `verdicts-<name>.json` for each and pass `--cut <name>`. Every cut judges every post.
+- **"Include everything"**: set `keep` on one post per event and raise `--max`. Group posts about the same thing with `event` and mix photos from all of them.
 - `--size story` (phone, the default), `wide` or `square`. `--music song.mp3` or `none`. `--title` and `--closing` change the first and last slides.
 
 Then show the user the list of moments and the file, and offer to swap any. Name anything you left out as sensitive.

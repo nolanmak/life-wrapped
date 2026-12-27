@@ -11,9 +11,12 @@ const exec = promisify(execFile);
 const TEMPLATE = fileURLToPath(new URL("../../template/", import.meta.url));
 export const SIZES = { story: [1080, 1920], wide: [1920, 1080], square: [1080, 1080], test: [270, 480] };
 const BARS = { intro: 1, numbers: 2, outro: 3 };
-// A photo lands every two beats, so four fill the usual two bars.
+// A photo lands every two beats. Words alone, or one clip, need longer to take in.
 export const PHOTO = BAR / 2;
-const barsFor = (s) => BARS[s.type] ?? Math.max(2, Math.ceil((s.media?.length ?? 0) / 2));
+const barsFor = ({ type, media = [] }) => BARS[type] ?? (!media.length || (media.length === 1 && media[0].type === "video") ? 2 : Math.ceil(media.length / 2));
+
+/** Up to n items, evenly spaced, always keeping the first and last. */
+export const spread = (list, n) => (list.length <= n ? list : Array.from({ length: n }, (_, i) => list[Math.round((i * (list.length - 1)) / (n - 1))]));
 
 export function timeline(slides) {
   let start = 0;
@@ -79,7 +82,7 @@ async function prepareMedia(t, out, build, fps, [w, h]) {
     }
     leads.push(s.show[0].first);
   }
-  for (const s of t.slides) if (s.type === "outro") s.thumbs = leads;
+  for (const s of t.slides) if (s.type === "outro") s.thumbs = spread(leads, 12);
 }
 
 /** The page is both the preview (open it) and what gets filmed. */

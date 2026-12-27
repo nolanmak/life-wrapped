@@ -45,3 +45,11 @@ test("check names what was left out", async () => {
   const { stdout } = await run("check", "--max", "1", "--out", out);
   assert.match(stdout, /Left out[\s\S]*Camping/);
 });
+test("a named cut has its own verdicts and is told apart by name", async () => {
+  const out = await archive([{ id: "x:1", significance: 8, side: "personal", headline: "Main one" }]);
+  await fs.writeFile(path.join(out, "verdicts-work.json"), JSON.stringify([{ id: "x:1", significance: 8, side: "professional", headline: "Work one" }]));
+  assert.match((await run("check", "--cut", "work", "--out", out)).stdout, /Work one/);
+  assert.match((await run("check", "--out", out)).stdout, /Main one/);
+  assert.match((await run("check", "--cut", "../x", "--out", out)).stderr, /cut/);
+  assert.match((await run("check", "--cut", "nope", "--out", out)).stderr, /verdicts-nope.json/);
+});

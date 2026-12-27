@@ -48,7 +48,7 @@ const make = {
   },
   async moment(root, s, i) {
     const date = new Date(s.date);
-    const month = el("month big", date.toLocaleString("en-US", { month: "short" })), day = el("day big", date.getDate());
+    const month = el("month big", date.toLocaleString("en-US", { month: "short" })), day = el("day big", s.monthOnly ? "" : date.getDate());
     const text = el("text"), words = el("tight", s.headline.replace(/(\w)-(?=\w)/g, "$1\u2011")); // no line breaks inside "sold-out"
     text.append(words);
     const meta = el("meta small", [s.platforms.map((p) => NAMES[p] ?? p).join(" and "), s.likes ? plural(s.likes, "like") : "", s.comments ? plural(s.comments, "comment") : ""].filter(Boolean).join(", "));
