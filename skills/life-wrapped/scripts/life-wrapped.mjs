@@ -7,7 +7,8 @@ import { parseArgs } from "node:util";
 const USAGE = `Life Wrapped: your year on social media, as a short video.
 
   capture <platform...>   Read your own posts for the year and save them
-                          (linkedin, instagram, x, facebook)
+                          (linkedin, instagram, x, facebook), or
+                          stories, for your Instagram story archive
   posts                   Print every saved post, for judging
   check                   Check verdicts.json and list the chosen moments
   stills                  One picture per slide, to look over before filming
@@ -26,7 +27,7 @@ const USAGE = `Life Wrapped: your year on social media, as a short video.
   --music <file> | none   Default: a built-in track
 `;
 const options = Object.fromEntries(["year", "out", "profile", "focus", "max", "name", "title", "closing", "size", "cut", "music", "limit"].map((k) => [k, { type: "string" }]));
-const PLATFORMS = ["linkedin", "instagram", "x", "facebook"];
+const PLATFORMS = ["linkedin", "instagram", "stories", "x", "facebook"];
 const fail = (m) => { throw Object.assign(new Error(m), { plain: true }); };
 
 async function main() {
@@ -59,7 +60,9 @@ async function main() {
   const capture = await read("capture.json");
   if (cmd === "posts") {
     console.log(status(capture) + "\n");
-    for (const p of capture.posts) {
+    const stories = capture.posts.filter((p) => p.platform === "stories").length;
+    if (stories) console.log(`${stories} Instagram stories have no text here. Look at their pictures in posts/*_stories_*.\n`);
+    for (const p of capture.posts.filter((q) => q.platform !== "stories")) {
       const n = Object.entries({ likes: p.likes, comments: p.comments, shares: p.shares, views: p.views }).filter(([, v]) => v != null).map(([k, v]) => `${v} ${k}`).join(", ");
       const files = (p.files ?? []).map((f) => f.file).join(" ");
       console.log(`## ${p.id}  ${p.date.slice(0, 10)}${p.collab ? `  (with ${p.author})` : ""}\n${n || "no counts"}${files ? `\nmedia: ${p.folder}: ${files}` : ""}\n${[p.title, p.text].filter(Boolean).join(" ").replace(/\s+/g, " ").slice(0, 900) || "(no text: look at the media)"}\n`);

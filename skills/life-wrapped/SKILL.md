@@ -1,6 +1,6 @@
 ---
 name: life-wrapped
-description: Make a "wrapped" video of someone's year from their own social media posts. Reads their LinkedIn, Instagram, X and Facebook profiles through TabAgent in their signed-in Chrome, saves every post from the year, judges which ones mattered, and renders a slideshow video locally. Use when the user asks for a year in review, a life or career wrapped, a recap video of their posts, or an archive of the posts they made in a year.
+description: Make a "wrapped" video of someone's year from their own social media posts. Reads their LinkedIn, Instagram (posts, and stories if asked), X and Facebook profiles through TabAgent in their signed-in Chrome, saves every post from the year, judges which ones mattered, and renders a slideshow video locally. Use when the user asks for a year in review, a life or career wrapped, a recap video of their posts, or an archive of the posts they made in a year.
 ---
 
 # Life Wrapped
@@ -29,6 +29,7 @@ This takes a few seconds per post, so run it in the background. Everything lands
 
 - Finished posts are kept. Run the same command again to resume or to retry posts with problems.
 - **"may be incomplete"** means a feed stopped before 1 January. Tell the user, and don't call the archive complete. `references/platforms.md` says what each platform can and can't give, and how to add posts by hand.
+- **Stories.** `LW capture stories` saves the user's private Instagram story archive for the year. Only do this when they ask for stories.
 - **"not signed in"**: use TabAgent's sign-in tools, or ask the user to sign in, then run it again.
 
 ## 3. Judge every post
@@ -58,6 +59,8 @@ Write `verdicts.json` in the archive folder, one entry per post:
 | `keep`, `drop` | Force in or out |
 
 **Score the event, not the post.** A dull invitation can be the only trace of a big night. When a post announces a party, trip, send-off or launch, look for photos of it in the albums from the following weeks, then score what happened. Posts marked "(with someone)" are ones the user accepted as a collaborator: they count like any other. Trips and offsites are moments too, not filler.
+
+**Stories.** There can be hundreds, so they don't each need a verdict. Make numbered contact sheets of `posts/*_stories_*`, look at every sheet, and skip reshared posts and anything already in the feed. Then write verdicts for the ones that show something new. Memorial stories and children are sensitive here too.
 
 **Headlines.** Say what happened, plainly, the way they would: "Quit insurance to bake bread". Take facts from the post and nothing else. Their own caption is often the best headline. No hype, no emoji, no exclamation marks.
 

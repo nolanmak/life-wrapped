@@ -34,7 +34,8 @@ export function checkVerdicts(posts, verdicts) {
     for (const name of [v.media].flat()) if (!named(files, all, name)) errors.push(`${v.id}: no file called ${name}`);
     if (Array.isArray(v.media) && v.media.length > PILE_MAX) errors.push(`${v.id}: at most ${PILE_MAX} photos in a moment`);
   }
-  for (const id of ids) if (!seen.has(id)) errors.push(`${id}: no verdict`);
+  // People post hundreds of stories, so only the ones worth using need a verdict.
+  for (const id of ids) if (!seen.has(id) && !id.startsWith("stories:")) errors.push(`${id}: no verdict`);
   return errors;
 }
 
@@ -122,15 +123,16 @@ export function buildStory(capture, verdicts, { name, focus = "mix", max = 10, t
   if (errors.length) throw new Error(`The verdicts need fixing first:\n${errors.join("\n")}`);
   const moments = choose(capture.posts, verdicts, { focus, max });
   if (!moments.length) throw new Error("No moments scored high enough for a video. Raise some verdicts or set keep: true.");
+  const posts = capture.posts.filter((p) => p.platform !== "stories");
   const months = Array(12).fill(0);
-  for (const p of capture.posts) months[new Date(p.date).getMonth()]++;
-  const total = (k) => capture.posts.reduce((a, p) => a + (p[k] ?? 0), 0);
+  for (const p of posts) months[new Date(p.date).getMonth()]++;
+  const total = (k) => posts.reduce((a, p) => a + (p[k] ?? 0), 0);
   return {
     year: capture.year, name, focus,
     slides: [
       { type: "intro", name, year: capture.year, title: title ?? null },
       ...moments.map(({ likes, comments, ...m }) => ({ type: "moment", ...m, ...(stats ? { likes, comments } : {}) })),
-      ...(stats ? [{ type: "numbers", posts: capture.posts.length, likes: total("likes"), comments: total("comments"), months }] : []),
+      ...(stats ? [{ type: "numbers", posts: posts.length, likes: total("likes"), comments: total("comments"), months }] : []),
       { type: "outro", name, year: capture.year, closing: closing ?? null },
     ],
   };

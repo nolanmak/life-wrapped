@@ -10,8 +10,9 @@ export function instagramDate(code) {
   let id = 0n;
   // Private-account shortcodes carry a suffix after the first 11 characters.
   for (const ch of code.slice(0, 11)) id = id * 64n + BigInt(ALPHABET.indexOf(ch));
-  return at(id, 23n, 1314220021721n);
+  return instagramIdDate(id);
 }
+export const instagramIdDate = (id) => at(id, 23n, 1314220021721n);
 
 export const instagramCode = (url) => /\/(?:p|reel|tv)\/([\w-]+)/.exec(url ?? "")?.[1] ?? null;
 

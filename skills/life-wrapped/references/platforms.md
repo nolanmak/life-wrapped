@@ -20,7 +20,7 @@ Sites change their pages. If a platform suddenly gives zero posts, its reader in
 
 - Posts by others that the user accepted as a collaborator are on their grid, so they are included and marked with the author. Judge whether it was really the user's moment.
 - Posts that only tag the user are on their "tagged" tab, not their grid, and are not read. If something is missing, look there.
-- Stories and highlights are not read.
+- `stories` reads the private story archive. Video stories give their first frame only. Highlights are not read.
 
 ## X
 
