@@ -1,0 +1,10 @@
+{
+  "name": "life-wrapped",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your year on social media as a short video, made on your own computer.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}
