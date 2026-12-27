@@ -10,11 +10,14 @@ import { BAR, makeTrack } from "./music.mjs";
 const exec = promisify(execFile);
 const TEMPLATE = fileURLToPath(new URL("../../template/", import.meta.url));
 export const SIZES = { story: [1080, 1920], wide: [1920, 1080], square: [1080, 1080], test: [270, 480] };
-const BARS = { intro: 2, numbers: 2, moment: 2, outro: 3 };
+const BARS = { intro: 1, numbers: 2, outro: 3 };
+// A photo lands every two beats, so four fill the usual two bars.
+export const PHOTO = BAR / 2;
+const barsFor = (s) => BARS[s.type] ?? Math.max(2, Math.ceil((s.media?.length ?? 0) / 2));
 
 export function timeline(slides) {
   let start = 0;
-  const out = slides.map((s) => { const length = (BARS[s.type] ?? 2) * BAR; const r = { ...s, start, length }; start += length; return r; });
+  const out = slides.map((s) => { const length = barsFor(s) * BAR; const r = { ...s, start, length }; start += length; return r; });
   return { slides: out, duration: start };
 }
 
@@ -34,27 +37,49 @@ export async function findChrome() {
 
 const run = (cmd, args) => exec(cmd, args, { maxBuffer: 1 << 26 }).catch((e) => { throw new Error(`${cmd}: ${(e.stderr || e.message).trim().split("\n").slice(-3).join(" ")}`); });
 
-/** Copy each slide's picture, or cut its clip into frames, at a size the page can use. */
+/**
+ * Instagram pads odd-shaped photos with black. Crop only when the black is the
+ * same on both sides and leaves most of the picture, so night shots survive.
+ */
+export function blackBars([w, h], found) {
+  if (!found) return null;
+  const [cw, ch, x, y] = found, near = (a, b, of) => Math.abs(a - b) <= of * 0.03;
+  const tall = h - ch > h * 0.04, wide = w - cw > w * 0.04;
+  if (tall === wide || cw < w * 0.4 || ch < h * 0.4) return null;
+  if (!near(y, h - ch - y, h) || !near(x, w - cw - x, w)) return null;
+  return `crop=${cw}:${ch}:${x}:${y}`;
+}
+async function cropFor(src) {
+  const { stdout } = await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", src]);
+  const { stderr } = await run("ffmpeg", ["-hide_banner", "-loop", "1", "-i", src, "-frames:v", "4", "-vf", "cropdetect=limit=10:round=2:skip=0", "-f", "null", "-"]);
+  const m = [...stderr.matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)].at(-1);
+  return blackBars(stdout.trim().split("x").map(Number), m && m.slice(1).map(Number));
+}
+
+/** Copy each photo, or cut each clip into frames, at a size the page can use. */
 async function prepareMedia(t, out, build, fps, [w, h]) {
-  const box = Math.max(w, h);
-  const thumbs = new Map();
+  const box = Math.max(w, h), leads = [];
+  const fit = `scale='min(${box},iw)':'min(${box},ih)':force_original_aspect_ratio=decrease`;
   for (const [i, s] of t.slides.entries()) {
-    if (s.type !== "moment" || !s.media) continue;
-    const src = inside(out, s.media.file), base = `m${i}`;
-    const fit = `scale='min(${box},iw)':'min(${box},ih)':force_original_aspect_ratio=decrease`;
-    if (s.media.type === "video") {
-      await fs.mkdir(path.join(build, base));
-      await run("ffmpeg", ["-v", "error", "-ss", String(s.clipStart ?? 0), "-t", String(s.length + 0.6), "-i", src, "-vf", `fps=${fps},${fit}`, "-q:v", "3", path.join(build, base, "%04d.jpg")]);
-      const count = (await fs.readdir(path.join(build, base))).length;
-      if (!count) throw new Error(`${s.media.file} has no picture at ${s.clipStart ?? 0}s`);
-      s.show = { frames: base, count, first: `${base}/0001.jpg` };
-    } else {
-      await run("ffmpeg", ["-v", "error", "-i", src, "-vf", fit, "-frames:v", "1", "-q:v", "2", path.join(build, `${base}.jpg`)]);
-      s.show = { first: `${base}.jpg` };
+    if (s.type !== "moment" || !s.media?.length) continue;
+    s.show = [];
+    for (const [j, m] of s.media.entries()) {
+      const src = inside(out, m.file), base = `m${i}-${j}`;
+      if (m.type === "video") {
+        const from = String(j === 0 ? s.clipStart ?? 0 : 0);
+        await fs.mkdir(path.join(build, base));
+        await run("ffmpeg", ["-v", "error", "-ss", from, "-t", String(s.length - j * PHOTO + 0.6), "-i", src, "-vf", `fps=${fps},${fit}`, "-q:v", "3", path.join(build, base, "%04d.jpg")]);
+        const count = (await fs.readdir(path.join(build, base))).length;
+        if (!count) throw new Error(`${m.file} has no picture at ${from}s`);
+        s.show.push({ frames: base, count, first: `${base}/0001.jpg` });
+      } else {
+        await run("ffmpeg", ["-v", "error", "-i", src, "-vf", [await cropFor(src), fit].filter(Boolean).join(","), "-frames:v", "1", "-q:v", "2", path.join(build, `${base}.jpg`)]);
+        s.show.push({ first: `${base}.jpg` });
+      }
     }
-    thumbs.set(s.media.file, s.show.first);
+    leads.push(s.show[0].first);
   }
-  for (const s of t.slides) if (s.type === "outro") s.thumbs = [...thumbs.values()];
+  for (const s of t.slides) if (s.type === "outro") s.thumbs = leads;
 }
 
 /** The page is both the preview (open it) and what gets filmed. */
@@ -68,7 +93,7 @@ export async function buildPage({ story, out, size = "story", fps = 30, music })
     if (music) await run("ffmpeg", ["-v", "error", "-stream_loop", "-1", "-i", music, "-t", String(t.duration), "-af", `afade=t=out:st=${Math.max(0, t.duration - 2.5)}:d=2.5`, "-ar", "44100", path.join(build, "music.wav")]);
     else await fs.writeFile(path.join(build, "music.wav"), makeTrack(t.duration));
   }
-  const data = { ...t, year: story.year, name: story.name, width: SIZES[size][0], height: SIZES[size][1], fps, music: music !== "none" };
+  const data = { ...t, photo: PHOTO, year: story.year, name: story.name, width: SIZES[size][0], height: SIZES[size][1], fps, music: music !== "none" };
   await fs.writeFile(path.join(build, "story.js"), `window.STORY = ${JSON.stringify(data)};\n`);
   return { build, page: path.join(build, "index.html"), ...t };
 }
@@ -168,7 +193,7 @@ export async function stills({ story, out, size = "story", fps = 30 }) {
   try {
     const tab = await chrome.open(pathToFileURL(b.page).href + "?film", SIZES[size]);
     for (const [i, s] of b.slides.entries()) {
-      await tab.js(`seek(${s.start + s.length * 0.7})`);
+      await tab.js(`seek(${s.start + s.length * 0.92})`);
       await fs.writeFile(path.join(dir, `${String(i + 1).padStart(2, "0")}-${s.type}.jpg`), await tab.shot());
     }
   } finally { await chrome.stop(); }

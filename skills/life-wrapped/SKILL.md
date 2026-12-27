@@ -39,7 +39,7 @@ Write `verdicts.json` in the archive folder, one entry per post:
 
 ```json
 [
-  { "id": "instagram:Abc", "significance": 9, "side": "personal", "headline": "Crouton moved in", "event": "dog", "media": "Abc/02.jpg" },
+  { "id": "instagram:Abc", "significance": 9, "side": "personal", "headline": "Crouton moved in", "event": "dog", "media": ["Abc/02.jpg", "Abc/07.jpg", "Abc/04.mp4"] },
   { "id": "linkedin:123", "significance": 2, "side": "professional" }
 ]
 ```
@@ -50,11 +50,14 @@ Write `verdicts.json` in the archive folder, one entry per post:
 | `side` | `professional` or `personal` |
 | `headline` | Needed from 4 up. At most 60 characters |
 | `event` | Same word on posts about the same thing, across platforms and dates. They become one moment. |
-| `media` | Which picture or video to show, as `<end of folder>/<file>`. Without it, the first video is used. |
-| `clipStart` | Seconds into the video to start from |
-| `position` | Which part of a picture to keep, such as `50% 20%` |
+| `media` | Photos and videos to show, as `<end of folder>/<file>`. A list of 2 to 6 is shown in that order, one landing on the last every two beats. A single name leads and the next three from that post follow. Without it, the first four are used. Photos may come from any captured post: name them the same way. **Pick them yourself** for anything likely to be in the video: vary people, place and detail, skip near-duplicates. |
+| `date` | The day it happened, as `2026-06-13`, when that differs from the day it was posted |
+| `clipStart` | Seconds into the first item to start from, if it is a video |
+| `position` | Which part of the first picture to keep, such as `50% 20%` |
 | `sensitive` | See below |
 | `keep`, `drop` | Force in or out |
+
+**Score the event, not the post.** A dull invitation can be the only trace of a big night. When a post announces a party, trip, send-off or launch, look for photos of it in the albums from the following weeks, then score what happened. Posts marked "(with someone)" are ones the user accepted as a collaborator: they count like any other. Trips and offsites are moments too, not filler.
 
 **Headlines.** Say what happened, plainly, the way they would: "Quit insurance to bake bread". Take facts from the post and nothing else. Their own caption is often the best headline. No hype, no emoji, no exclamation marks.
 
@@ -70,9 +73,10 @@ LW stills --name Sam --focus mix --max 10
 LW render --name Sam --focus mix --max 10
 ```
 
-- `check` refuses until every post has a verdict, then lists the moments. Look for gaps: a year that starts in April probably needs a `keep`.
+- `check` refuses until every post has a verdict, then lists the moments and everything left out. **Show the user both lists before filming**: they know which nights mattered. Use `keep` or a higher `--max` to bring moments in. Look for gaps, such as a year that starts in April.
 - `stills` makes a picture of each slide. **Look at every one.** Fix faces cut off, a headline that doesn't match its picture, or a dull photo when the post has a better one.
-- `render` writes the MP4. Each moment lasts about four seconds; 8 to 14 is a good length.
+- `render` writes the MP4. Each moment lasts about four seconds; 10 to 18 is a good length.
+- The video is about the posts. Like counts and totals are off; add `--stats` only if the user wants them.
 - `--size story` (phone, the default), `wide` or `square`. `--music song.mp3` or `none`. `--title` and `--closing` change the first and last slides.
 
 Then show the user the list of moments and the file, and offer to swap any. Name anything you left out as sensitive.

@@ -23,7 +23,7 @@ html, body { height: 100%; background: #16130f; overflow: hidden; }
 
 .moment .month { position: absolute; left: calc(var(--u) * 6); top: calc(var(--u) * 17); font-size: calc(var(--u) * 25); white-space: nowrap; }
 .moment .day { position: absolute; right: calc(var(--u) * 7); top: calc(var(--u) * 17.6); font-size: calc(var(--u) * 11); }
-.moment .frame { position: absolute; overflow: hidden; background: #0002; }
+.moment .frame { position: absolute; overflow: hidden; background: #0002; box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1.6) #0005; }
 .moment .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .moment .text { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); top: calc(var(--u) * 126); height: calc(var(--u) * 25); font-size: calc(var(--u) * 9.4); }
 .moment .meta { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); top: calc(var(--u) * 155); }

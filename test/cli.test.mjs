@@ -36,3 +36,12 @@ test("check fails loudly until every post is judged, then lists the picks", asyn
   assert.equal(good.code, 0, good.stderr);
   assert.match(good.stdout, /Opened the bakery/);
 });
+test("check names what was left out", async () => {
+  const out = await archive();
+  const c = JSON.parse(await fs.readFile(path.join(out, "capture.json"), "utf8"));
+  c.posts.push({ ...c.posts[0], id: "x:2", key: "2" });
+  await fs.writeFile(path.join(out, "capture.json"), JSON.stringify(c));
+  await fs.writeFile(path.join(out, "verdicts.json"), JSON.stringify([{ id: "x:1", significance: 8, side: "personal", headline: "Bakery" }, { id: "x:2", significance: 5, side: "personal", headline: "Camping" }]));
+  const { stdout } = await run("check", "--max", "1", "--out", out);
+  assert.match(stdout, /Left out[\s\S]*Camping/);
+});

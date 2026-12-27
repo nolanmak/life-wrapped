@@ -2,7 +2,7 @@
 
 Your year on social media, as a short video. It's a skill for Claude Code and Codex: your agent reads your own posts in your browser, works out which ones mattered, and films the recap on your computer.
 
-![Eight slides from a demo video: the year, the post count, then moments such as opening a bakery and getting a dog](docs/demo.jpg)
+![Slides from a demo video: the year, then moments such as opening a bakery and getting a dog](docs/demo.jpg)
 
 *Sam and Crouton are made up. [The demo's data](examples/demo) is in the repo.*
 
@@ -10,9 +10,9 @@ Your year on social media, as a short video. It's a skill for Claude Code and Co
 
 1. **Collects the year.** It scrolls your LinkedIn, Instagram, X or Facebook back to 1 January and saves your posts: text, link, counts, and the pictures, videos and screenshots each platform allows. You keep this archive whether or not you make a video.
 2. **Finds the moments.** The agent judges every post on what it meant, and engagement breaks the close calls. A new job beats a popular joke. The same news on two platforms becomes one moment.
-3. **Films it.** Each moment gets a slide, cut to the beat of a built-in soundtrack. You get an MP4 for phone, landscape or square.
+3. **Films it.** Each moment gets a slide with up to six of its photos and clips, cut to the beat of a built-in soundtrack. You get an MP4 for phone, landscape or square.
 
-You steer it: professional, personal, or a mix.
+You steer it: professional, personal, or a mix. Like counts and totals stay out unless you add `--stats`.
 
 ## Install
 

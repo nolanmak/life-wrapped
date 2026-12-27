@@ -14,6 +14,7 @@ export function engagement(posts) {
 }
 
 export const HEADLINE_MAX = 60;
+const PILE = 4, PILE_MAX = 6;
 export function checkVerdicts(posts, verdicts) {
   const errors = [], ids = new Set(posts.map((p) => p.id)), seen = new Set();
   for (const v of verdicts) {
@@ -22,22 +23,55 @@ export function checkVerdicts(posts, verdicts) {
     seen.add(v.id);
     if (!(v.significance >= 0 && v.significance <= 10)) errors.push(`${v.id}: significance must be 0 to 10`);
     if (!["professional", "personal"].includes(v.side)) errors.push(`${v.id}: side must be professional or personal`);
+    if (v.date && !/^\d{4}-\d\d-\d\d$/.test(v.date)) errors.push(`${v.id}: date looks like 2026-06-13`);
     if (!v.headline?.trim() && v.significance >= 4) errors.push(`${v.id}: needs a headline`);
     if ((v.headline ?? "").length > HEADLINE_MAX) errors.push(`${v.id}: headline is over ${HEADLINE_MAX} characters`);
+  }
+  for (const v of verdicts) {
+    if (!v.media || !ids.has(v.id)) continue;
+    const group = new Set(verdicts.filter((o) => o.id === v.id || (v.event && o.event === v.event)).map((o) => o.id));
+    const files = filesOf(posts.filter((p) => group.has(p.id))), all = filesOf(posts);
+    for (const name of [v.media].flat()) if (!named(files, all, name)) errors.push(`${v.id}: no file called ${name}`);
+    if (Array.isArray(v.media) && v.media.length > PILE_MAX) errors.push(`${v.id}: at most ${PILE_MAX} photos in a moment`);
   }
   for (const id of ids) if (!seen.has(id)) errors.push(`${id}: no verdict`);
   return errors;
 }
 
-function mediaFor(posts, wanted) {
-  const all = posts.flatMap((p) => (p.files ?? []).map((f) => ({ type: f.type, file: f.local ? f.file : `${p.folder}/${f.file}` })));
-  return (wanted && all.find((m) => m.file.endsWith(wanted))) || all.find((m) => m.type === "video") || all[0] || null;
+const filesOf = (posts) => posts.flatMap((p) => (p.files ?? []).map((f) => ({ type: f.type, file: f.local ? f.file : `${p.folder}/${f.file}` })));
+// The moment's own posts come first, so a bare "01.jpg" means its own.
+const named = (own, all, name) => own.find((m) => m.file.endsWith(name)) ?? (name.includes("/") ? all.find((m) => m.file.endsWith(name)) : undefined);
+
+/**
+ * The pile of photos for a moment. A list is used as given. One name leads and
+ * its album follows. Only one post's album is used, because the same photos are
+ * usually posted on every platform.
+ */
+function mediaFor(posts, wanted, all) {
+  const files = filesOf(posts);
+  if (Array.isArray(wanted)) return wanted.map((w) => named(files, all, w));
+  const lead = wanted && named(files, all, wanted);
+  const albums = posts.map((p) => filesOf([p])).sort((a, b) => b.length - a.length);
+  const album = (lead && albums.find((x) => x.some((m) => m.file === lead.file))) || albums[0] || [];
+  const first = lead ?? album.find((m) => m.type === "video") ?? album[0];
+  return first ? [first, ...album.filter((m) => m.file !== first.file)].slice(0, PILE) : [];
+}
+
+/** Everything worth a slide that didn't get one, best first. */
+export function leftOut(posts, verdicts, options) {
+  const shown = new Set(choose(posts, verdicts, options).map((m) => m.id));
+  const every = choose(posts, verdicts.map((v) => ({ ...v, approved: true, drop: false })), { focus: options?.focus, max: Infinity });
+  const by = new Map(verdicts.map((v) => [v.id, v]));
+  return every.filter((m) => !shown.has(m.id)).sort((a, b) => b.score - a.score).map((m) => {
+    const v = by.get(m.id);
+    return { ...m, why: v.drop ? "dropped" : v.sensitive && !v.approved ? "sensitive, ask first" : "scored lower" };
+  });
 }
 
 /** Pick the moments: mostly what it meant, partly how people responded. */
 export function choose(posts, verdicts, { focus = "mix", max = 10 } = {}) {
   const byId = new Map(posts.map((p) => [p.id, p]));
-  const rank = engagement(posts);
+  const rank = engagement(posts), everyFile = filesOf(posts);
   const events = new Map();
   for (const v of verdicts) {
     if (v.drop || (v.sensitive && !v.approved)) continue;
@@ -52,15 +86,15 @@ export function choose(posts, verdicts, { focus = "mix", max = 10 } = {}) {
     const base = 0.7 * (lead.significance / 10) + 0.3 * Math.max(...group.map((v) => rank.get(v.id)));
     return {
       id: lead.id, side: lead.side, headline: lead.headline, line: lead.line ?? null, kind: lead.kind ?? null,
-      date: members.map((p) => p.date).sort()[0], platforms: [...new Set(members.map((p) => p.platform))], urls: members.map((p) => p.url).filter(Boolean),
+      date: group.find((v) => v.date) ? new Date(`${group.find((v) => v.date).date}T12:00:00`).toISOString() : members.map((p) => p.date).sort()[0], platforms: [...new Set(members.map((p) => p.platform))], urls: members.map((p) => p.url).filter(Boolean),
       likes: sum(members, "likes"), comments: sum(members, "comments"),
-      media: mediaFor(members, group.find((v) => v.media)?.media), clipStart: group.find((v) => v.clipStart != null)?.clipStart ?? 0, position: group.find((v) => v.position)?.position ?? null,
+      media: mediaFor(members, group.find((v) => v.media)?.media, everyFile), clipStart: group.find((v) => v.clipStart != null)?.clipStart ?? 0, position: group.find((v) => v.position)?.position ?? null,
       keep: group.some((v) => v.keep), significance: lead.significance, score: base * (off ? 0.4 : 1),
     };
   }).filter((m) => m.keep || m.significance >= 4).sort((a, b) => b.keep - a.keep || b.score - a.score);
 
   let picks = moments.slice(0, max);
-  if (focus === "mix") {
+  if (focus === "mix" && Number.isFinite(max)) {
     // A mix that came out 10 to 0 isn't a mix: hold a third for the quieter side.
     const room = Math.floor(max / 3);
     for (const side of ["professional", "personal"]) {
@@ -76,7 +110,7 @@ export function choose(posts, verdicts, { focus = "mix", max = 10 } = {}) {
   return picks.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function buildStory(capture, verdicts, { name, focus = "mix", max = 10, title, closing } = {}) {
+export function buildStory(capture, verdicts, { name, focus = "mix", max = 10, title, closing, stats = false } = {}) {
   const errors = checkVerdicts(capture.posts, verdicts);
   if (errors.length) throw new Error(`The verdicts need fixing first:\n${errors.join("\n")}`);
   const moments = choose(capture.posts, verdicts, { focus, max });
@@ -88,9 +122,9 @@ export function buildStory(capture, verdicts, { name, focus = "mix", max = 10, t
     year: capture.year, name, focus,
     slides: [
       { type: "intro", name, year: capture.year, title: title ?? null },
-      { type: "numbers", posts: capture.posts.length, likes: total("likes"), comments: total("comments"), months, platforms: [...new Set(capture.posts.map((p) => p.platform))] },
-      ...moments.map((m) => ({ type: "moment", ...m })),
-      { type: "outro", name, year: capture.year, closing: closing ?? null, media: moments.map((m) => m.media).filter(Boolean) },
+      ...moments.map(({ likes, comments, ...m }) => ({ type: "moment", ...m, ...(stats ? { likes, comments } : {}) })),
+      ...(stats ? [{ type: "numbers", posts: capture.posts.length, likes: total("likes"), comments: total("comments"), months }] : []),
+      { type: "outro", name, year: capture.year, closing: closing ?? null },
     ],
   };
 }
