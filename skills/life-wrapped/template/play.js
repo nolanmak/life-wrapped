@@ -59,10 +59,10 @@ const make = {
       img.src = m.first;
       if (!j && s.position) img.style.objectPosition = s.position;
       frame.append(img); root.append(frame);
-      const ratio = Math.max(0.5625, Math.min(1.6, first.naturalWidth / first.naturalHeight));
+      const { ratio, banner } = frameShape(first.naturalWidth, first.naturalHeight);
       // In a pile, each photo is a little smaller and swaps sides, so the ones below still show.
       const k = s.show.length > 1 ? 0.94 : 1, w = Math.min(area.w * k, area.h * k * ratio), h = w / ratio;
-      const right = (i + j) % 2, sway = [0.5, 0.15, 0.85, 0.35, 0.65, 0.5][j % 6];
+      const right = (i + j) % 2, sway = banner ? 1 : [0.5, 0.15, 0.85, 0.35, 0.65, 0.5][j % 6];
       Object.assign(frame.style, { width: w + "px", height: h + "px", left: area.x + (area.w - w) * right + "px", top: area.y + (area.h - h) * (s.show.length > 1 ? sway : side ? 0.5 : 0.625) + "px" });
       pile.push({ frame, img, m, tilt: (right ? 1.4 : -1.4) * (1 + (j % 3) * 0.6), at: j ? j * S.photo : beat / 4, shown: 0 });
     }
