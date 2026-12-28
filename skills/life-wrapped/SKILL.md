@@ -54,7 +54,7 @@ Write `verdicts.json` in the archive folder, one entry per post:
 | `media` | Photos and videos to show, as `<end of folder>/<file>`. A list of 2 to 6 is shown in that order, one landing on the last every two beats. A single name leads and the next three from that post follow. Without it, the first four are used. Photos may come from any captured post: name them the same way. **Pick them yourself** for anything likely to be in the video: vary people, place and detail, skip near-duplicates. |
 | `date` | The day it happened, as `2026-06-13`, when that differs from the day it was posted. `2026-08` shows just the month |
 | `clipStart` | Seconds into the first item to start from, if it is a video |
-| `position` | Which part of the first picture to keep, such as `50% 20%` |
+| `position` | Which part of the first picture to keep, such as `50% 20%`. The closing wall uses it too: check no heads are cut off there |
 | `sensitive` | See below |
 | `keep`, `drop` | Force in or out |
 

@@ -30,7 +30,7 @@ html, body { height: 100%; background: #16130f; overflow: hidden; }
 .moment.plain .text { top: calc(var(--u) * 52); height: calc(var(--u) * 92); font-size: calc(var(--u) * 17); }
 
 .outro .wall { position: absolute; inset: 0; display: grid; gap: calc(var(--u) * 1); }
-.outro .wall img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.outro .wall img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; display: block; min-height: 0; }
 .outro .band { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 26); background: var(--bg); padding: calc(var(--u) * 6) calc(var(--u) * 7); }
 .outro .band .tight { font-size: calc(var(--u) * 12.5); }
 

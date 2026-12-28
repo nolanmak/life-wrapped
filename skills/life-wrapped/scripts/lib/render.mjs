@@ -59,9 +59,12 @@ async function cropFor(src) {
   return blackBars(stdout.trim().split("x").map(Number), m && m.slice(1).map(Number));
 }
 
+/** The first picture of every moment, cropped the way its verdict asked. */
+export const wallOf = (slides) => slides.filter((s) => s.show?.length).map((s) => ({ src: s.show[0].first, position: s.position ?? null }));
+
 /** Copy each photo, or cut each clip into frames, at a size the page can use. */
 async function prepareMedia(t, out, build, fps, [w, h]) {
-  const box = Math.max(w, h), leads = [];
+  const box = Math.max(w, h);
   const fit = `scale='min(${box},iw)':'min(${box},ih)':force_original_aspect_ratio=decrease`;
   for (const [i, s] of t.slides.entries()) {
     if (s.type !== "moment" || !s.media?.length) continue;
@@ -80,9 +83,8 @@ async function prepareMedia(t, out, build, fps, [w, h]) {
         s.show.push({ first: `${base}.jpg` });
       }
     }
-    leads.push(s.show[0].first);
   }
-  for (const s of t.slides) if (s.type === "outro") s.thumbs = spread(leads, 12);
+  for (const s of t.slides) if (s.type === "outro") s.thumbs = spread(wallOf(t.slides), 12);
 }
 
 /** The page is both the preview (open it) and what gets filmed. */

@@ -92,7 +92,7 @@ const make = {
     const keep = Math.max(cols, Math.floor(pics.length / cols) * cols);
     wall.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
     wall.style.gridAutoRows = "1fr";
-    const imgs = await Promise.all(pics.slice(0, keep).map(loaded));
+    const imgs = await Promise.all(pics.slice(0, keep).map(async ({ src, position }) => { const i = await loaded(src); if (position) i.style.objectPosition = position; return i; }));
     wall.append(...imgs);
     const band = el("band"); band.append(el("tight", s.closing || `That was ${s.year}.`));
     root.append(wall, band);

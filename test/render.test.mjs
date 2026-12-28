@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { timeline, SIZES, inside, blackBars, spread } from "../skills/life-wrapped/scripts/lib/render.mjs";
+import { timeline, SIZES, inside, blackBars, spread, wallOf } from "../skills/life-wrapped/scripts/lib/render.mjs";
 import { BAR, makeTrack } from "../skills/life-wrapped/scripts/lib/music.mjs";
 
 const slide = (type, o = {}) => ({ type, ...o });
@@ -21,6 +21,10 @@ test("every photo gets two beats; words and lone clips get longer", () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => bars(photos(n))), [1, 1, 2, 2, 3, 3]);
   assert.equal(bars([]), 2);
   assert.equal(bars([{ type: "video" }]), 2);
+});
+test("the closing wall keeps each lead picture's own crop", () => {
+  const slides = [{ type: "intro" }, { type: "moment", position: "50% 10%", show: [{ first: "a.jpg" }, { first: "b.jpg" }] }, { type: "moment", position: null, show: [{ first: "c.jpg" }] }, { type: "moment" }];
+  assert.deepEqual(wallOf(slides), [{ src: "a.jpg", position: "50% 10%" }, { src: "c.jpg", position: null }]);
 });
 test("the closing wall samples the whole year", () => {
   const picks = spread(Array.from({ length: 70 }, (_, i) => i), 12);
