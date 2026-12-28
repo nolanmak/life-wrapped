@@ -53,3 +53,12 @@ test("a named cut has its own verdicts and is told apart by name", async () => {
   assert.match((await run("check", "--cut", "../x", "--out", out)).stderr, /cut/);
   assert.match((await run("check", "--cut", "nope", "--out", out)).stderr, /verdicts-nope.json/);
 });
+test("formats set sensible defaults that flags can override; scenes are numbered with a length", async () => {
+  const out = await archive([{ id: "x:1", significance: 8, side: "personal", headline: "Bakery" }]);
+  const reel = await run("check", "--format", "reel", "--out", out);
+  assert.equal(reel.code, 0, reel.stderr);
+  assert.match(reel.stdout, /^ *1\. .*Bakery/m);
+  assert.match(reel.stdout, /Length 0:\d\d/);
+  assert.match((await run("check", "--format", "imax", "--out", out)).stderr, /reel, professional, deep/);
+  assert.match((await run("check", "--format", "reel", "--seconds", "5", "--out", out)).stderr, /seconds/);
+});

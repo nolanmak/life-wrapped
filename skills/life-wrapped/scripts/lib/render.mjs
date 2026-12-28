@@ -6,15 +6,11 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { BAR, makeTrack } from "./music.mjs";
+import { barsFor, PHOTO } from "./pace.mjs";
 
 const exec = promisify(execFile);
 const TEMPLATE = fileURLToPath(new URL("../../template/", import.meta.url));
 export const SIZES = { story: [1080, 1920], wide: [1920, 1080], square: [1080, 1080], test: [270, 480] };
-const BARS = { intro: 1, numbers: 2, outro: 3 };
-// A photo lands every two beats. Words alone, or one clip, need longer to take in.
-export const PHOTO = BAR / 2;
-const barsFor = ({ type, media = [] }) => BARS[type] ?? (!media.length || (media.length === 1 && media[0].type === "video") ? 2 : Math.ceil(media.length / 2));
-
 /** Up to n items, evenly spaced, always keeping the first and last. */
 export const spread = (list, n) => (list.length <= n ? list : Array.from({ length: n }, (_, i) => list[Math.round((i * (list.length - 1)) / (n - 1))]));
 

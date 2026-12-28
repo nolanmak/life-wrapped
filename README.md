@@ -12,21 +12,44 @@ Your year on social media, as a short video. It's a skill for Claude Code and Co
 2. **Finds the moments.** The agent judges every post on what it meant, and engagement breaks the close calls. A new job beats a popular joke. The same news on two platforms becomes one moment.
 3. **Films it.** Each moment gets a slide with up to six of its photos and clips, cut to the beat of a built-in soundtrack. You get an MP4 for phone, landscape or square.
 
-You steer it: professional, personal, or a mix. Like counts and totals stay out unless you add `--stats`.
+Like counts and totals stay out unless you ask for them.
+
+## Pick your video
+
+| | What you get |
+|---|---|
+| **Instagram Reel** | Your highlights in 88 seconds, silent so you can add a song in the app |
+| **Professional** | Work, launches, events and community, in about two minutes |
+| **Deep dive** | Everything worth a slide |
+| **Custom** | Your own length, focus, shape and music |
+
+The agent asks which one you want, shows you a numbered list of scenes, and changes whatever you like: "cut 4 and 9", "use this photo instead", "make it a minute". One capture covers every version, so you can make several.
 
 ## Install
 
 You need [TabAgent](https://github.com/nolanmak/tabagent) (it lets the agent use your signed-in Chrome), Node 22 or newer, Google Chrome and ffmpeg. There are no npm packages to install.
 
-```bash
-git clone https://github.com/nolanmak/life-wrapped.git
-mkdir -p ~/.claude/skills && cp -R life-wrapped/skills/life-wrapped ~/.claude/skills/   # Claude Code
-mkdir -p ~/.codex/skills  && cp -R life-wrapped/skills/life-wrapped ~/.codex/skills/    # Codex
+**Claude Code**
+
+```
+/plugin marketplace add nolanmak/life-wrapped
+/plugin install life-wrapped@life-wrapped
 ```
 
-Then ask:
+**Codex, or by hand**
 
-> Make my life wrapped for 2026 from LinkedIn and Instagram. Mostly work, some personal.
+```bash
+git clone https://github.com/nolanmak/life-wrapped.git
+mkdir -p ~/.codex/skills && cp -R life-wrapped/skills/life-wrapped ~/.codex/skills/
+```
+
+Then sign in to your accounts in Chrome and ask:
+
+> Make my life wrapped
+
+or be specific:
+
+> Make a 90-second reel of my 2026 from Instagram and LinkedIn. My sister's wedding has to be in it.
 
 ## Try the demo
 

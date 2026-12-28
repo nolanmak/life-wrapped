@@ -1,0 +1,9 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "life-wrapped",
+  "description": "The Life Wrapped skill: your year on social media as a short video.",
+  "owner": { "name": "nolanmak" },
+  "plugins": [
+    { "name": "life-wrapped", "source": "./", "description": "Your year on social media as a short video, made on your own computer from your own posts." }
+  ]
+}

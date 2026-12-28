@@ -1,3 +1,5 @@
+import { fitTo } from "./formats.mjs";
+
 /** 0..1 rank of each post among the same platform's posts. */
 export function engagement(posts) {
   const raw = (p) => (p.likes == null && p.comments == null ? null : (p.likes ?? 0) + 3 * (p.comments ?? 0) + 4 * (p.shares ?? 0));
@@ -60,7 +62,7 @@ function mediaFor(posts, wanted, all) {
 
 /** Everything worth a slide that didn't get one, best first. */
 export function leftOut(posts, verdicts, options) {
-  const shown = new Set(choose(posts, verdicts, options).map((m) => m.id));
+  const shown = new Set(options?.shown ?? choose(posts, verdicts, options).map((m) => m.id));
   const every = choose(posts, verdicts.map((v) => ({ ...v, approved: true, drop: false })), { focus: options?.focus, max: Infinity });
   const by = new Map(verdicts.map((v) => [v.id, v]));
   return every.filter((m) => !shown.has(m.id)).sort((a, b) => b.score - a.score).map((m) => {
@@ -118,10 +120,11 @@ export function choose(posts, verdicts, { focus = "mix", max = 10 } = {}) {
   return picks.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function buildStory(capture, verdicts, { name, focus = "mix", max = 10, title, closing, stats = false } = {}) {
+export function buildStory(capture, verdicts, { name, focus = "mix", max = 10, title, closing, stats = false, seconds } = {}) {
   const errors = checkVerdicts(capture.posts, verdicts);
   if (errors.length) throw new Error(`The verdicts need fixing first:\n${errors.join("\n")}`);
-  const moments = choose(capture.posts, verdicts, { focus, max });
+  let moments = choose(capture.posts, verdicts, { focus, max });
+  if (seconds) moments = fitTo(moments, seconds, stats ? 2 : 0);
   if (!moments.length) throw new Error("No moments scored high enough for a video. Raise some verdicts or set keep: true.");
   const posts = capture.posts.filter((p) => p.platform !== "stories");
   const months = Array(12).fill(0);
