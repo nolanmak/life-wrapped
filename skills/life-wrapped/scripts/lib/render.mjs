@@ -117,9 +117,12 @@ class Chrome {
     c.waiting = new Map(); c.id = 0;
     c.ws.onmessage = (m) => { const d = JSON.parse(m.data), w = c.waiting.get(d.id); if (w) { c.waiting.delete(d.id); d.error ? w[1](new Error(d.error.message)) : w[0](d.result); } };
     await new Promise((ok, no) => { c.ws.onopen = ok; c.ws.onerror = () => no(new Error("Could not talk to Chrome.")); });
+    // If the browser dies, nothing will ever answer: fail every call, now and later.
+    c.ws.onclose = () => c.fail("Chrome closed unexpectedly. Run the same command again.");
     return c;
   }
-  send(method, params = {}, sessionId) { return new Promise((...w) => { this.waiting.set(++this.id, w); this.ws.send(JSON.stringify({ id: this.id, method, params, sessionId })); }); }
+  fail(reason) { this.gone ??= reason; for (const [, no] of this.waiting.values()) no(new Error(reason)); this.waiting.clear(); }
+  send(method, params = {}, sessionId) { return new Promise((...w) => { if (this.gone) return w[1](new Error(this.gone)); this.waiting.set(++this.id, w); this.ws.send(JSON.stringify({ id: this.id, method, params, sessionId })); }); }
   async open(url, [width, height]) {
     const { targetId } = await this.send("Target.createTarget", { url: "about:blank", newWindow: true }); // a background tab never paints
     const { sessionId } = await this.send("Target.attachToTarget", { targetId, flatten: true });
@@ -133,7 +136,7 @@ class Chrome {
     return { js, shot: async () => Buffer.from((await send("Page.captureScreenshot", { format: "jpeg", quality: 93 })).data, "base64") };
   }
   async stop() {
-    for (const [, no] of this.waiting?.values() ?? []) no(new Error("Chrome was closed."));
+    if (this.waiting) this.fail("Chrome was closed.");
     this.ws?.close();
     if (this.proc.exitCode === null) { this.proc.kill(); await Promise.race([once(this.proc, "exit"), new Promise((r) => setTimeout(r, 3000))]); }
     await fs.rm(this.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
@@ -183,7 +186,7 @@ export async function render({ story, out, size = "story", fps = 30, music, file
     if (code) throw new Error(`ffmpeg failed: ${err}`);
   } finally {
     await chrome.stop();
-    if (ff.exitCode === null) ff.kill();
+    if (ff.exitCode === null) { ff.stdin.destroy(); ff.kill("SIGKILL"); } // it would wait for more frames
   }
   return file;
 }
