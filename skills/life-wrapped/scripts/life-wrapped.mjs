@@ -18,6 +18,10 @@ const USAGE = `Life Wrapped: your year on social media, as a short video.
   --out <folder>          Default: ~/Downloads/life-wrapped-<year>
   --handle x=<name>       Use this account instead of the signed-in one
   --profile <name>        Chrome profile, if TabAgent has more than one
+  --format reel           88 seconds, silent, ready for an Instagram song
+           professional   Work, events and community, about two minutes
+           deep           Everything worth a slide
+  --seconds 60            Fit any length: picks moments and photos to fill it
   --focus professional | personal | mix
   --cut <name>            A second version, judged in verdicts-<name>.json
   --max 10                Most moments to include
@@ -26,7 +30,7 @@ const USAGE = `Life Wrapped: your year on social media, as a short video.
   --size story | wide | square
   --music <file> | none   Default: a built-in track
 `;
-const options = Object.fromEntries(["year", "out", "profile", "focus", "max", "name", "title", "closing", "size", "cut", "music", "limit"].map((k) => [k, { type: "string" }]));
+const options = Object.fromEntries(["year", "out", "profile", "focus", "max", "name", "title", "closing", "size", "format", "seconds", "cut", "music", "limit"].map((k) => [k, { type: "string" }]));
 const PLATFORMS = ["linkedin", "instagram", "stories", "x", "facebook"];
 const fail = (m) => { throw Object.assign(new Error(m), { plain: true }); };
 
@@ -37,7 +41,13 @@ async function main() {
   const year = o.year === undefined ? now.getFullYear() - (now.getMonth() === 0 ? 1 : 0) : Number(o.year);
   if (!Number.isInteger(year) || year < 2004 || year > now.getFullYear()) fail(`--year must be a year up to ${now.getFullYear()}`);
   const out = path.resolve(o.out ?? path.join(os.homedir(), "Downloads", `life-wrapped-${year}`));
-  const focus = o.focus ?? "mix", max = Number(o.max ?? 10), size = o.size ?? "story";
+  const { FORMATS } = await import("./lib/formats.mjs");
+  if (o.format !== undefined && !Object.hasOwn(FORMATS, o.format)) fail(`--format must be one of: ${Object.keys(FORMATS).join(", ")}`);
+  const preset = FORMATS[o.format] ?? {};
+  const focus = o.focus ?? preset.focus ?? "mix", size = o.size ?? preset.size ?? "story", music = o.music ?? preset.music;
+  const seconds = o.seconds === undefined ? preset.seconds : Number(o.seconds);
+  if (seconds !== undefined && !(seconds >= 20 && seconds <= 900)) fail("--seconds must be 20 to 900");
+  const max = Number(o.max ?? (o.seconds ? 150 : preset.max) ?? 10);
   if (!["professional", "personal", "mix"].includes(focus)) fail("--focus must be professional, personal or mix");
   if (!Number.isInteger(max) || max < 1 || max > 150) fail("--max must be 1 to 150");
   if (!["story", "wide", "square"].includes(size)) fail("--size must be story, wide or square");
@@ -72,19 +82,23 @@ async function main() {
   if (!["check", "stills", "render"].includes(cmd)) fail(`Unknown command: ${cmd}\n\n${USAGE}`);
   const { buildStory, leftOut } = await import("./lib/story.mjs");
   const verdicts = await read(o.cut ? `verdicts-${o.cut}.json` : "verdicts.json");
-  const story = buildStory(capture, verdicts, { name: o.name ?? Object.values(capture.platforms)[0]?.handle ?? "You", focus, max, title: o.title, stats: o.stats, closing: o.closing });
+  const story = buildStory(capture, verdicts, { name: o.name ?? Object.values(capture.platforms)[0]?.handle ?? "You", focus, max, title: o.title, stats: o.stats, seconds, closing: o.closing });
   await fs.writeFile(path.join(out, "story.json"), JSON.stringify(story, null, 2));
   if (cmd === "check") {
-    for (const s of story.slides) if (s.type === "moment") console.log(`${s.date.slice(0, 10)}  ${s.headline}  [${s.side}, ${s.platforms.join("+")}, ${s.score.toFixed(2)}]  ${s.media.length ? `${s.media.length} from ${s.media[0].file}` : "no media"}`);
-    const missed = leftOut(capture.posts, verdicts, { focus, max });
+    const { timeline } = await import("./lib/render.mjs");
+    const shown = story.slides.filter((s) => s.type === "moment"), total = Math.round(timeline(story.slides).duration);
+    for (const [i, s] of shown.entries()) console.log(`${String(i + 1).padStart(3)}. ${s.date.slice(0, 10)}  ${s.headline}  [${s.side}, ${s.platforms.join("+")}, ${s.score.toFixed(2)}]  ${s.media.length ? `${s.media.length} from ${s.media[0].file}` : "no media"}`);
+    console.log(`\nLength ${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}${music === "none" ? ", no sound" : ""}`);
+    const missed = leftOut(capture.posts, verdicts, { focus, max, shown: shown.map((s) => s.id) });
     if (missed.length) console.log(`\nLeft out (${missed.length}). Show these to the user:`);
     for (const m of missed) console.log(`${m.date.slice(0, 10)}  ${m.headline}  [${m.why}, ${m.score.toFixed(2)}]`);
     return;
   }
   const { render, stills } = await import("./lib/render.mjs");
   if (cmd === "stills") return console.log(await stills({ story, out, size }));
-  const file = path.join(out, `life-wrapped-${capture.year}${o.cut ? "-" + o.cut : ""}${size === "story" ? "" : "-" + size}.mp4`);
-  await render({ story, out, size, music: o.music, file, onProgress: (n, all) => process.stderr.write(`\rfilming ${Math.round((n / all) * 100)}%`) });
+  const name = [o.cut, o.format].filter(Boolean).join("-");
+  const file = path.join(out, `life-wrapped-${capture.year}${name && "-" + name}${size === "story" ? "" : "-" + size}.mp4`);
+  await render({ story, out, size, music, file, onProgress: (n, all) => process.stderr.write(`\rfilming ${Math.round((n / all) * 100)}%`) });
   process.stderr.write("\n");
   console.log(file);
 }
