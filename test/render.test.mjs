@@ -79,3 +79,24 @@ test("renders a playable video from a story", { skip: !have("ffmpeg") && "ffmpeg
   assert.deepEqual(info.streams.map((s) => s.codec_name).sort(), ["aac", "h264"]);
   assert.ok(Math.abs(Number(info.format.duration) - timeline(story.slides).duration) < 0.4);
 });
+
+test("a render fails promptly if Chrome dies, instead of waiting forever", { skip: (!have("ffmpeg") || process.platform === "win32") && "needs ffmpeg", timeout: 60_000 }, async (t) => {
+  const { render, findChrome } = await import("../skills/life-wrapped/scripts/lib/render.mjs");
+  if (!(await findChrome().catch(() => null))) return t.skip("Chrome is not installed");
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lw-dies-"));
+  const slides = Array.from({ length: 12 }, () => ({ type: "intro", name: "Sam", year: 2026 }));
+  let killed = false;
+  const onProgress = () => {
+    if (killed) return;
+    killed = true;
+    // Only the browser this test process started.
+    const mine = execFileSync("ps", ["-axo", "pid=,ppid=,command="], { encoding: "utf8" }).split("\n").map((l) => l.trim().split(/\s+/)).filter(([, ppid, ...cmd]) => Number(ppid) === process.pid && cmd.join(" ").includes("life-wrapped-chrome-"));
+    for (const [pid] of mine) process.kill(Number(pid), "SIGKILL");
+  };
+  const result = await Promise.race([
+    render({ story: { year: 2026, name: "Sam", slides }, out: dir, size: "test", fps: 30, music: "none", file: path.join(dir, "v.mp4"), onProgress }).then(() => "finished", (e) => e.message),
+    new Promise((r) => setTimeout(r, 25_000, "still waiting").unref()),
+  ]);
+  assert.ok(killed);
+  assert.match(result, /Chrome/);
+});
