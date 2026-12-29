@@ -9,6 +9,8 @@ const USAGE = `Life Wrapped: your year on social media, as a short video.
   capture <platform...>   Read your own posts for the year and save them
                           (linkedin, instagram, x, facebook), or
                           stories, for your Instagram story archive
+  add <posts.json>        No TabAgent? Save posts your agent read with another
+                          browser tool. See references/without-tabagent.md
   posts                   Print every saved post, for judging
   check                   Check verdicts.json and list the chosen moments
   stills                  One picture per slide, to look over before filming
@@ -35,6 +37,8 @@ const options = Object.fromEntries(["year", "out", "profile", "focus", "max", "n
 const PLATFORMS = ["linkedin", "instagram", "stories", "x", "facebook"];
 const fail = (m) => { throw Object.assign(new Error(m), { plain: true }); };
 
+const handlesFrom = (list = []) => Object.fromEntries(list.map((h) => { const [p, ...n] = h.split("="); if (!PLATFORMS.includes(p) || !n.length) fail("--handle looks like linkedin=your-handle"); return [p, n.join("=").replace(/^@/, "")]; }));
+
 async function main() {
   const { values: o, positionals: [cmd, ...rest] } = parseArgs({ allowPositionals: true, options: { ...options, handle: { type: "string", multiple: true }, stats: { type: "boolean" }, "allow-repeats": { type: "boolean" }, help: { type: "boolean" } } });
   if (!cmd || o.help) return console.log(USAGE);
@@ -59,11 +63,23 @@ async function main() {
     if (!rest.length) fail(`Name at least one platform: ${PLATFORMS.join(", ")}`);
     for (const p of rest) if (!PLATFORMS.includes(p)) fail(`${p} is not supported. Choose from: ${PLATFORMS.join(", ")}`);
     const { capture } = await import("./lib/capture.mjs");
-    const handles = Object.fromEntries((o.handle ?? []).map((h) => { const [p, ...n] = h.split("="); if (!PLATFORMS.includes(p) || !n.length) fail("--handle looks like linkedin=your-handle"); return [p, n.join("=").replace(/^@/, "")]; }));
+    const handles = handlesFrom(o.handle);
     const r = await capture({ platforms: [...new Set(rest)], year, out, handles, profile: o.profile, limit: o.limit && Number(o.limit) });
     console.log(status(r));
     console.log(`\nSaved in ${out}`);
     if (r.failures.length) fail(r.failures.join("\n"));
+    return;
+  }
+
+  if (cmd === "add") {
+    if (rest.length !== 1) fail("Name the file that holds the posts: add posts.json");
+    let items;
+    try { items = JSON.parse(await fs.readFile(rest[0], "utf8")); } catch (e) { fail(`${rest[0]}: ${e.code === "ENOENT" ? "no such file" : e.message}`); }
+    const { addPosts } = await import("./lib/add.mjs");
+    const r = await addPosts({ items, out, year, handles: handlesFrom(o.handle), onProgress: (n, all) => { if (n % 10 === 0) process.stderr.write(`${n}/${all}\n`); } });
+    console.log(`${r.added} added, ${r.updated} updated, ${r.skipped.length} skipped`);
+    for (const line of [...r.skipped.map((s) => `skipped ${s}`), ...r.problems.map((p) => `problem ${p}`)]) console.log(line);
+    console.log(`\n${status(r)}\n\nSaved in ${out}\nThese were read without TabAgent, so posts may be missing. Tell the user.`);
     return;
   }
 
@@ -111,8 +127,8 @@ async function main() {
 function status(c) {
   return Object.entries(c.platforms).map(([name, p]) => {
     const n = c.posts.filter((q) => q.platform === name).length;
-    const why = p.monthsToCheck?.length ? `check ${p.monthsToCheck.join(", ")}` : `the feed stopped at ${(p.oldestSeen ?? "?").slice(0, 10)}`;
-    return `${name}: ${n} posts by ${p.handle}${p.complete ? ", whole year read" : `\n${name}: may be incomplete (${why})`}${p.problems ? `\n${name}: ${p.problems} with problems, listed in index.html; run capture again to retry` : ""}`;
+    const why = p.via ? "read without TabAgent" : p.monthsToCheck?.length ? `check ${p.monthsToCheck.join(", ")}` : `the feed stopped at ${(p.oldestSeen ?? "?").slice(0, 10)}`;
+    return `${name}: ${n} posts by ${p.handle}${p.complete ? ", whole year read" : `\n${name}: may be incomplete (${why})`}${p.problems ? `\n${name}: ${p.problems} with problems, listed in index.html; run ${p.via ? "add" : "capture"} again to retry` : ""}`;
   }).join("\n");
 }
 

@@ -1,13 +1,15 @@
 ---
 name: life-wrapped
-description: Make a "wrapped" video of someone's year from their own social media posts. Reads their LinkedIn, Instagram (posts, and stories if asked), X and Facebook profiles through TabAgent in their signed-in Chrome, saves every post from the year, judges which ones mattered, and renders a slideshow video locally. Use when the user asks for a year in review, a life or career wrapped, a recap video of their posts, or an archive of the posts they made in a year.
+description: Make a "wrapped" video of someone's year from their own social media posts. Reads their LinkedIn, Instagram (posts, and stories if asked), X and Facebook profiles in their signed-in Chrome, through TabAgent or, less completely, the Claude or Codex browser extension, saves every post from the year, judges which ones mattered, and renders a slideshow video locally. Use when the user asks for a year in review, a life or career wrapped, a recap video of their posts, or an archive of the posts they made in a year.
 ---
 
 # Life Wrapped
 
 Turn a year of someone's own posts into a short video. Scripts do the collecting and the filming. You do the judging, and you judge every post.
 
-`LW` below means `node <this skill's folder>/scripts/life-wrapped.mjs`. Needs Node 22+, ffmpeg, Google Chrome and [TabAgent](https://github.com/nolanmak/tabagent) (`tabagent status` should say the extension is connected).
+`LW` below means `node <this skill's folder>/scripts/life-wrapped.mjs`. Needs Node 22+, ffmpeg and Google Chrome.
+
+To read the posts, use [TabAgent](https://github.com/nolanmak/tabagent) (`tabagent status` should say the extension is connected). **No TabAgent?** The Claude or Codex browser extension can stand in, but it is slower and can miss posts and photos. Tell the user that before you start, offer TabAgent, and if they carry on, follow `references/without-tabagent.md` in place of step 2.
 
 ## 1. Help them choose
 
