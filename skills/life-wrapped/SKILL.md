@@ -87,7 +87,7 @@ LW stills --format reel --name Sam
 LW render --format reel --name Sam
 ```
 
-1. **`check`** refuses until every post has a verdict. Then it prints a numbered list of scenes, the total length, and everything left out.
+1. **`check`** refuses until every post has a verdict. Then it prints a numbered list of scenes, the total length, any picture that appears twice, and everything left out. Swap repeats for another picture from the same album: `stills` and `render` refuse until they're gone. Different shots of the same group pose slip through, so look for those yourself.
 2. **Send the user both lists and ask what to change.** They know which nights mattered, and swapping scenes now is free. Number the scenes so they can answer "cut 3 and 8, add the ski trip".
 3. **`stills`** makes a picture of each slide. Look at every one. Fix cut-off faces, a headline that doesn't match its picture, a dull or blurry photo when a better one exists. For a moment about a person, make sure they're in the photos.
 4. **`render`** films it, usually in a minute or two. Show them the file and ask what they'd change. Expect a few rounds; that's normal.
@@ -101,6 +101,7 @@ LW render --format reel --name Sam
 | Different photos, or a new order | List them in `media`; the last one lands on top and stays longest |
 | Use my own photo or video | Add `{ "type": "image", "file": "/full/path.jpg", "local": true }` to that post's `files` in `capture.json`, then name it in `media`. Convert HEIC to JPG first (`sips -s format jpeg in.HEIC --out out.jpg` on a Mac) |
 | Change the words | Edit `headline`. Use their numbers and wording |
+| That photo is in there twice | Change one in its `media` list. The closing wall reuses each scene's first picture on purpose |
 | Shorter, longer | `--seconds 60`. It picks moments and photos to fill the time |
 | More than one version | Copy the verdicts to `verdicts-<name>.json` and pass `--cut <name>` |
 | Include everything | `--format deep` shows every moment scored 4 or higher, so score small ones 4. Save `keep` for true must-haves: a reel only has room for about 25 |

@@ -62,3 +62,20 @@ test("formats set sensible defaults that flags can override; scenes are numbered
   assert.match((await run("check", "--format", "imax", "--out", out)).stderr, /reel, professional, deep/);
   assert.match((await run("check", "--format", "reel", "--seconds", "5", "--out", out)).stderr, /seconds/);
 });
+test("a repeated picture is named by check and stops the render", async (t) => {
+  try { await promisify(execFile)("ffmpeg", ["-version"]); } catch { return t.skip("ffmpeg is not installed"); }
+  const out = await archive();
+  await fs.mkdir(path.join(out, "posts/a"), { recursive: true });
+  await promisify(execFile)("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc2=s=400x300", "-frames:v", "1", path.join(out, "posts/a/1.jpg")]);
+  const c = JSON.parse(await fs.readFile(path.join(out, "capture.json"), "utf8"));
+  const files = [{ type: "image", file: "1.jpg" }];
+  c.posts = [{ ...c.posts[0], files }, { ...c.posts[0], id: "x:2", key: "2", files }];
+  await fs.writeFile(path.join(out, "capture.json"), JSON.stringify(c));
+  await fs.writeFile(path.join(out, "verdicts.json"), JSON.stringify([{ id: "x:1", significance: 8, side: "personal", headline: "Bakery" }, { id: "x:2", significance: 8, side: "personal", headline: "Camping" }]));
+  const check = await run("check", "--out", out);
+  assert.equal(check.code, 0);
+  assert.match(check.stdout, /same picture appears twice[\s\S]*Bakery[\s\S]*Camping/);
+  const render = await run("render", "--out", out);
+  assert.equal(render.code, 1);
+  assert.match(render.stderr, /same picture appears twice[\s\S]*--allow-repeats/);
+});
