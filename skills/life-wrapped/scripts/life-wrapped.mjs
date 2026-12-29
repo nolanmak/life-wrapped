@@ -25,6 +25,7 @@ const USAGE = `Life Wrapped: your year on social media, as a short video.
   --focus professional | personal | mix
   --cut <name>            A second version, judged in verdicts-<name>.json
   --max 10                Most moments to include
+  --allow-repeats         Film even if a picture appears twice
   --stats                 Add like and comment counts, and a totals slide
   --name, --title, --closing    Words on the opening and closing slides
   --size story | wide | square
@@ -35,7 +36,7 @@ const PLATFORMS = ["linkedin", "instagram", "stories", "x", "facebook"];
 const fail = (m) => { throw Object.assign(new Error(m), { plain: true }); };
 
 async function main() {
-  const { values: o, positionals: [cmd, ...rest] } = parseArgs({ allowPositionals: true, options: { ...options, handle: { type: "string", multiple: true }, stats: { type: "boolean" }, help: { type: "boolean" } } });
+  const { values: o, positionals: [cmd, ...rest] } = parseArgs({ allowPositionals: true, options: { ...options, handle: { type: "string", multiple: true }, stats: { type: "boolean" }, "allow-repeats": { type: "boolean" }, help: { type: "boolean" } } });
   if (!cmd || o.help) return console.log(USAGE);
   const now = new Date();
   const year = o.year === undefined ? now.getFullYear() - (now.getMonth() === 0 ? 1 : 0) : Number(o.year);
@@ -84,17 +85,21 @@ async function main() {
   const verdicts = await read(o.cut ? `verdicts-${o.cut}.json` : "verdicts.json");
   const story = buildStory(capture, verdicts, { name: o.name ?? Object.values(capture.platforms)[0]?.handle ?? "You", focus, max, title: o.title, stats: o.stats, seconds, closing: o.closing });
   await fs.writeFile(path.join(out, "story.json"), JSON.stringify(story, null, 2));
+  const { findRepeats, repeatMessage } = await import("./lib/repeats.mjs");
+  const repeats = o["allow-repeats"] ? [] : await findRepeats(story.slides, out).catch((e) => { if (cmd === "check") { console.error(`Could not look for repeated pictures: ${e.message.split("\n")[0]}`); return []; } throw e; });
   if (cmd === "check") {
     const { timeline } = await import("./lib/render.mjs");
     const shown = story.slides.filter((s) => s.type === "moment"), total = Math.round(timeline(story.slides).duration);
     for (const [i, s] of shown.entries()) console.log(`${String(i + 1).padStart(3)}. ${s.date.slice(0, 10)}  ${s.headline}  [${s.side}, ${s.platforms.join("+")}, ${s.score.toFixed(2)}]  ${s.media.length ? `${s.media.length} from ${s.media[0].file}` : "no media"}`);
     console.log(`\nLength ${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}${music === "none" ? ", no sound" : ""}`);
+    if (repeats.length) console.log(`\n${repeatMessage(repeats)}`);
     const missed = leftOut(capture.posts, verdicts, { focus, max, shown: shown.map((s) => s.id) });
     if (missed.length) console.log(`\nLeft out (${missed.length}). Show these to the user:`);
     for (const m of missed) console.log(`${m.date.slice(0, 10)}  ${m.headline}  [${m.why}, ${m.score.toFixed(2)}]`);
     return;
   }
   const { render, stills } = await import("./lib/render.mjs");
+  if (repeats.length) fail(`${repeatMessage(repeats)}\nOr pass --allow-repeats to keep them.`);
   if (cmd === "stills") return console.log(await stills({ story, out, size }));
   const name = [o.cut, o.format].filter(Boolean).join("-");
   const file = path.join(out, `life-wrapped-${capture.year}${name && "-" + name}${size === "story" ? "" : "-" + size}.mp4`);
