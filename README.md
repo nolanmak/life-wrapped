@@ -27,7 +27,7 @@ The agent asks which one you want, shows you a numbered list of scenes, and chan
 
 ## Install
 
-You need [TabAgent](https://github.com/nolanmak/tabagent) (it lets the agent use your signed-in Chrome), Node 22 or newer, Google Chrome and ffmpeg. There are no npm packages to install.
+You need [TabAgent](https://github.com/nolanmak/tabagent) (it lets the agent use your signed-in Chrome; [you can go without](#without-tabagent)), Node 22 or newer, Google Chrome and ffmpeg. There are no npm packages to install.
 
 **Claude Code**
 
@@ -51,6 +51,22 @@ or be specific:
 
 > Make a 90-second reel of my 2026 from Instagram and LinkedIn. My sister's wedding has to be in it.
 
+## Without TabAgent
+
+If you already have the Claude extension, or the ChatGPT extension that Codex uses from the desktop app, your agent can read your posts with that.
+
+> **It won't work as well.** The agent has to scroll and copy your posts itself, so it's slower, it can miss posts, and some photos may not come through. Instagram stories and screenshots aren't available. Use TabAgent if you want the whole year.
+
+| | TabAgent | Claude or Codex extension |
+|---|---|---|
+| Reading a year | a script does it | the agent scrolls and reads |
+| Knows if it missed something | yes, it says so | no, always marked "may be incomplete" |
+| Instagram photos | every one | the ones the agent can get |
+| LinkedIn photos and videos | yes | yes, for public posts |
+| Stories, screenshots | yes | no |
+
+Just ask for your life wrapped as usual. The agent will explain this and let you choose.
+
 ## Try the demo
 
 No accounts needed:
@@ -61,7 +77,7 @@ node skills/life-wrapped/scripts/life-wrapped.mjs render --out examples/demo --n
 
 ## Privacy
 
-- **It reads, and nothing else.** The browser code can open, scroll and photograph pages. It has no way to post, like, comment or type.
+- **It reads, and nothing else.** With TabAgent, the browser code can open, scroll and photograph pages. It has no way to post, like, comment or type. With another extension, the agent is told to only read, and that extension's own permissions apply.
 - **Your archive and video stay on your computer.** Nothing is uploaded or posted. Your agent does read your posts to judge them, so they go to whichever model you use, like anything else you show it.
 - **Hard moments wait for you.** Posts about a death, illness, a breakup or children are left out until you say yes.
 - **It's for your own accounts.** Your archive will still contain other people's faces and words, so think before you share it.

@@ -33,7 +33,7 @@ Sites change their pages. If a platform suddenly gives zero posts, its reader in
 
 ## Any other platform, or a post the script missed
 
-Read it with the TabAgent tools, save its picture in a new folder under `posts/`, and add an entry to `posts` in `capture.json`:
+For Instagram, LinkedIn, X and Facebook, use `LW add` (see `without-tabagent.md`); it works alongside a TabAgent capture too. For any other site, read the post with your browser tools, save its picture in a new folder under `posts/`, and add an entry to `posts` in `capture.json`:
 
 ```json
 { "id": "threads:1", "platform": "threads", "key": "1", "url": "https://...", "date": "2026-05-01T12:00:00Z", "own": true,

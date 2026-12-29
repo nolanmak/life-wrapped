@@ -33,7 +33,7 @@ export class Browser {
       const { stdout } = await exec("tabagent", [tool, "--session", this.session, "--json", JSON.stringify(params)], { maxBuffer: 1 << 28, timeout: 90_000 });
       return stdout;
     } catch (e) {
-      if (e.code === "ENOENT") throw new Error("The tabagent command is not installed. See https://github.com/nolanmak/tabagent");
+      if (e.code === "ENOENT") throw new Error("The tabagent command is not installed. See https://github.com/nolanmak/tabagent, or references/without-tabagent.md for the slower way without it.");
       throw new Error(`tabagent ${tool}: ${(e.stderr || e.stdout || e.message).trim().slice(0, 500)}`);
     }
   }
