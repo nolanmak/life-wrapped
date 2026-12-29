@@ -6,12 +6,10 @@ stage.classList.toggle("side", side);
 
 // Flat poster colours. Each slide takes the next pair, so months change colour.
 const INKS = [["#ff4b2b", "#16130f", "#fff"], ["#f4efe6", "#16130f", "#ff4b2b"], ["#2438e0", "#fff", "#ffb800"], ["#ffb800", "#16130f", "#2438e0"], ["#0f7a5a", "#f4efe6", "#ffb800"], ["#ff9ecb", "#16130f", "#2438e0"], ["#16130f", "#f4efe6", "#ff4b2b"]];
-const NAMES = { linkedin: "LinkedIn", instagram: "Instagram", stories: "Instagram story", x: "X", facebook: "Facebook" };
 const el = (cls, text) => { const e = document.createElement("div"); e.className = cls; if (text != null) e.textContent = text; return e; };
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const out = (v) => 1 - (1 - clamp(v)) ** 4;
 const num = (n) => Math.round(n).toLocaleString("en-US");
-const plural = (n, w) => `${num(n)} ${w}${n === 1 ? "" : "s"}`;
 const beat = 60 / 112;
 
 const loaded = (src) => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
@@ -51,7 +49,7 @@ const make = {
     const month = el("month big", date.toLocaleString("en-US", { month: "short" })), day = el("day big", s.monthOnly ? "" : date.getDate());
     const text = el("text"), words = el("tight", s.headline.replace(/(\w)-(?=\w)/g, "$1\u2011")); // no line breaks inside "sold-out"
     text.append(words);
-    const meta = el("meta small", [s.platforms.map((p) => NAMES[p] ?? p).join(" and "), s.likes ? plural(s.likes, "like") : "", s.comments ? plural(s.comments, "comment") : ""].filter(Boolean).join(", "));
+    const meta = el("meta small", countsLine(s));
     root.append(month, day, text, meta);
     const pile = [], area = side ? { x: S.width * 0.5, y: 8 * u, w: S.width * 0.5 - 8 * u, h: S.height - 16 * u } : { x: 7 * u, y: 45.5 * u, w: 86 * u, h: 76 * u };
     for (const [j, m] of (s.show ?? []).entries()) {
