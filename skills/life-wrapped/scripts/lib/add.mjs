@@ -19,6 +19,7 @@ export function identify(item) {
   if (item.platform === "facebook" && !item.url) {
     const date = new Date(/^\d{4}-\d\d-\d\d$/.test(item.date ?? "") ? `${item.date}T12:00:00` : item.date ?? NaN);
     if (isNaN(date)) throw new Error("a Facebook post needs its date, as 2026-05-01");
+    if (!item.text && !item.title) throw new Error("a Facebook post without words needs a short title, so it can be told from others");
     const key = createHash("sha256").update(date.toISOString().slice(0, 10) + (item.title ?? "") + (item.text ?? "").slice(0, 80)).digest("hex").slice(0, 12);
     return { id: `facebook:${key}`, platform: "facebook", key, url: null, date: date.toISOString() };
   }
@@ -84,7 +85,11 @@ async function readArchive(out, year) {
 export async function addPosts({ items, out, year, handles = {}, fetchImpl = fetch, onProgress = () => {} }) {
   if (!Array.isArray(items)) throw new Error("The file must hold a list of posts: [ { \"url\": ... }, ... ]");
   const bad = [], found = [];
-  for (const [i, item] of items.entries()) try { found.push(readItem(item)); } catch (e) { bad.push(`entry ${i + 1}: ${e.message}`); }
+  for (const [i, item] of items.entries()) try {
+    const post = readItem(item);
+    if (post.platform === "facebook" && found.some((p) => p.id === post.id)) throw new Error("same day and words as another entry. Remove it, or give each its own title");
+    found.push(post);
+  } catch (e) { bad.push(`entry ${i + 1}: ${e.message}`); }
   if (bad.length) throw new Error(`Nothing was added. Fix these first:\n${bad.join("\n")}`);
 
   const range = yearRange(year), archive = await readArchive(out, year);
@@ -98,16 +103,25 @@ export async function addPosts({ items, out, year, handles = {}, fetchImpl = fet
     const full = old ?? { ...post, via: "extension", files: [], folder: path.join("posts", folderFor(post)), problems: [] };
     // What TabAgent read is exact, so it is only filled in. An earlier add is updated.
     for (const [k, v] of Object.entries(post)) if (!isBlank(v) && (full.via || isBlank(full[k]))) full[k] = v;
-    if (full.via && (media.length || !full.files.length)) {
-      const dir = path.join(out, full.folder), files = [], trouble = [];
-      await fs.mkdir(dir, { recursive: true });
+    const dir = path.join(out, full.folder);
+    await fs.mkdir(dir, { recursive: true });
+    if (full.via ? media.length || !full.files.length : media.length && !full.files.length) {
+      const staging = path.join(dir, ".new"), files = [], trouble = [];
+      await fs.rm(staging, { recursive: true, force: true });
+      await fs.mkdir(staging);
       const sources = media.length || post.platform !== "linkedin" ? media : await publicMedia(post, fetchImpl).catch((e) => { trouble.push(e.message); return []; });
-      for (const source of sources) try { files.push(await saveOne(dir, source, files.length, fetchImpl)); } catch (e) { trouble.push(e.message); }
-      if (files.length) full.files = files;
+      for (const [n, source] of sources.entries()) try { files.push(await saveOne(staging, source, n, fetchImpl)); } catch (e) { trouble.push(e.message); }
+      // Verdicts name pictures by file, so an album is swapped whole or not at all.
+      if (files.length && (!trouble.length || !full.files.length)) {
+        for (const f of full.files) if (!f.local) await fs.rm(path.join(dir, path.basename(f.file)), { force: true });
+        for (const f of files) await fs.rename(path.join(staging, f.file), path.join(dir, f.file));
+        full.files = files;
+      }
+      await fs.rm(staging, { recursive: true, force: true });
       full.problems = trouble;
       problems.push(...trouble.map((t) => `${post.url ?? post.id}: ${t}`));
     }
-    if (full.via) await fs.writeFile(path.join(out, full.folder, "post.json"), JSON.stringify(full, null, 2));
+    await fs.writeFile(path.join(dir, "post.json"), JSON.stringify(full, null, 2));
     known.set(post.id, full);
     if (!old) added.add(post.id); else if (!added.has(post.id)) updated.add(post.id);
     onProgress(i + 1, found.length);
@@ -115,7 +129,11 @@ export async function addPosts({ items, out, year, handles = {}, fetchImpl = fet
   archive.posts = [...known.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
   for (const name of new Set([...added, ...updated].map((id) => known.get(id).platform))) {
     const had = archive.platforms[name];
-    if (had && !had.via) continue;
+    if (had && !had.via) {
+      const n = [...added].filter((id) => known.get(id).platform === name).length;
+      if (n) { had.complete = false; had.addedByHand = (had.addedByHand ?? 0) + n; }
+      continue;
+    }
     const mine = archive.posts.filter((p) => p.platform === name);
     archive.platforms[name] = { handle: handles[name] ?? had?.handle ?? "you", via: "extension", complete: false, oldestSeen: mine[0].date, capturedAt: new Date().toISOString(), problems: mine.filter((p) => p.problems.length).length };
   }

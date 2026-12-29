@@ -33,7 +33,7 @@ Save after every 20 posts or so. `add` can be run as many times as you like, and
 
 | Field | Notes |
 |---|---|
-| `url` | The post's own link. It gives the exact date, so don't work one out. Facebook has no links: give `platform` and `date` |
+| `url` | The post's own link. It gives the exact date, so don't work one out. Facebook has no links: give `platform` and `date`, plus a short `title` if the post has no words or repeats another from that day |
 | `text` | Their words, in full. Open "see more" first |
 | `likes`, `comments`, `shares`, `views` | Whole numbers. Leave out what you can't see, and never guess: "1.2K" isn't a count |
 | `media` | Picture links from the page, or files on this computer, in order |
@@ -56,4 +56,4 @@ It lists anything it skipped or couldn't fetch. Fix those entries and run it aga
 
 Stories and screenshots need TabAgent. Everything after this, from judging to filming, works the same.
 
-If they install TabAgent later, `LW capture` reads the same platforms again and replaces these posts with full ones.
+If they install TabAgent later, `LW capture` reads the same platforms again and replaces these posts with full ones. Any it can't find are kept.

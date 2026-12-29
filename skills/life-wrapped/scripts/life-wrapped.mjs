@@ -127,7 +127,7 @@ async function main() {
 function status(c) {
   return Object.entries(c.platforms).map(([name, p]) => {
     const n = c.posts.filter((q) => q.platform === name).length;
-    const why = p.via ? "read without TabAgent" : p.monthsToCheck?.length ? `check ${p.monthsToCheck.join(", ")}` : `the feed stopped at ${(p.oldestSeen ?? "?").slice(0, 10)}`;
+    const why = p.via ? "read without TabAgent" : p.addedByHand ? `${p.addedByHand} added by hand that the capture missed` : p.monthsToCheck?.length ? `check ${p.monthsToCheck.join(", ")}` : `the feed stopped at ${(p.oldestSeen ?? "?").slice(0, 10)}`;
     return `${name}: ${n} posts by ${p.handle}${p.complete ? ", whole year read" : `\n${name}: may be incomplete (${why})`}${p.problems ? `\n${name}: ${p.problems} with problems, listed in index.html; run ${p.via ? "add" : "capture"} again to retry` : ""}`;
   }).join("\n");
 }

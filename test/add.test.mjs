@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { addPosts, identify } from "../skills/life-wrapped/scripts/lib/add.mjs";
-import { archivePosts } from "../skills/life-wrapped/scripts/lib/archive.mjs";
+import { archivePosts, mergePosts } from "../skills/life-wrapped/scripts/lib/archive.mjs";
 import { linkedinDate } from "../skills/life-wrapped/scripts/lib/ids.mjs";
 
 const tmp = () => fs.mkdtemp(path.join(os.tmpdir(), "lw-add-"));
@@ -140,6 +140,62 @@ test("a later TabAgent run revisits added posts, and keeps them if the visit fai
   const [p] = await archivePosts({ out, posts: [listed], visit: async () => ({ text: "Full words", files: [] }) });
   assert.equal(p.text, "Full words");
   assert.equal(p.via, undefined);
+});
+test("a capture that misses a hand-added post keeps it, and replaces the ones it finds", () => {
+  const p = (id, o = {}) => ({ id, platform: id.split(":")[0], date: "2026-05-01T12:00:00Z", ...o });
+  const before = [p("x:1", { via: "extension" }), p("x:2", { via: "extension" }), p("x:3"), p("linkedin:4")];
+  assert.deepEqual(mergePosts(before, "x", [p("x:2", { text: "full" })]).map((q) => [q.id, q.via, q.text]).sort(), [["linkedin:4", undefined, undefined], ["x:1", "extension", undefined], ["x:2", undefined, "full"]]);
+});
+test("a retry that only half works leaves the saved album alone", async () => {
+  const out = await tmp(), media = ["https://pbs.twimg.com/a.jpg", "https://pbs.twimg.com/b.jpg"];
+  const serve = (broken) => async (u) => (u.includes(broken) ? new Response("", { status: 500 }) : new Response(Buffer.from(u), { headers: { "content-type": "image/jpeg" } }));
+  const item = x("2026-05-01T12:00:00Z", { media });
+  await add(out, [item], { fetchImpl: serve("none") });
+  const r = await add(out, [item], { fetchImpl: serve("a.jpg") });
+  assert.equal(r.problems.length, 1);
+  const [p] = (await saved(out)).posts;
+  assert.deepEqual(p.files.map((f) => f.file), ["01.jpg", "02.jpg"]);
+  assert.match(await fs.readFile(path.join(out, p.folder, "01.jpg"), "utf8"), /a\.jpg/);
+  assert.deepEqual((await fs.readdir(path.join(out, p.folder))).sort(), ["01.jpg", "02.jpg", "post.json"]);
+});
+test("a photo keeps its number when an earlier one fails the first time", async () => {
+  const out = await tmp();
+  await add(out, [x("2026-05-01T12:00:00Z", { media: ["https://evil.io/a.jpg", "https://pbs.twimg.com/b.jpg"] })], { fetchImpl: picture });
+  assert.deepEqual((await saved(out)).posts[0].files, [{ type: "image", file: "02.jpg" }]);
+});
+test("a TabAgent visit that finds no pictures keeps the ones added by hand", async () => {
+  const out = await tmp();
+  await add(out, [x("2026-05-01T12:00:00Z", { likes: 4, media: ["https://pbs.twimg.com/a.jpg"] })], { fetchImpl: picture });
+  const listed = { ...identify(x("2026-05-01T12:00:00Z")), own: true, text: "", likes: null };
+  const [p] = await archivePosts({ out, posts: [listed], visit: async () => ({ files: [] }) });
+  assert.deepEqual([p.files.length, p.text, p.likes, p.via], [1, "We opened", 4, undefined]);
+});
+test("Facebook posts that can't be told apart are refused, not merged", async () => {
+  const fb = (o) => ({ platform: "facebook", date: "2026-05-01", ...o }), out = await tmp();
+  assert.throws(() => identify(fb({})), /title/);
+  await assert.rejects(add(out, [fb({ text: "Beach" }), fb({ text: "Beach" })]), /entry 2.*title/s);
+  const two = [fb({ title: "Beach 1" }), fb({ title: "Beach 2" })];
+  assert.equal((await add(out, two)).added, 2);
+  assert.equal((await add(out, two)).updated, 2);
+});
+test("photos and words can be added to a TabAgent post that has none, and last", async () => {
+  const out = await tmp(), item = x("2026-05-01T12:00:00Z");
+  const { id, key, url, date } = identify(item);
+  const post = { id, key, url, date, platform: "x", own: true, text: "", likes: 5, files: [], folder: "posts/2026-05-01_x_" + key, problems: ["No pictures"] };
+  await fs.writeFile(path.join(out, "capture.json"), JSON.stringify({ year: 2026, platforms: { x: { handle: "sam", complete: true } }, posts: [post] }));
+  await add(out, [{ ...item, media: ["https://pbs.twimg.com/a.jpg"] }], { fetchImpl: picture });
+  const [p] = (await saved(out)).posts;
+  assert.deepEqual([p.files.length, p.problems, p.text], [1, [], "We opened"]);
+  const cached = JSON.parse(await fs.readFile(path.join(out, p.folder, "post.json"), "utf8"));
+  assert.deepEqual(cached, p);
+});
+test("finding a post TabAgent missed means the year wasn't complete", async () => {
+  const out = await tmp();
+  await fs.writeFile(path.join(out, "capture.json"), JSON.stringify({ year: 2026, platforms: { x: { handle: "sam", complete: true } }, posts: [] }));
+  await add(out, [x("2026-05-01T12:00:00Z")]);
+  const { platforms } = await saved(out);
+  assert.equal(platforms.x.complete, false);
+  assert.equal(platforms.x.addedByHand, 1);
 });
 test("the add command saves, warns, and leaves an archive `posts` can print", async () => {
   const CLI = new URL("../skills/life-wrapped/scripts/life-wrapped.mjs", import.meta.url).pathname;

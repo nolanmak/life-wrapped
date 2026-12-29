@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { Browser, pause, sleep } from "./tabagent.mjs";
 import { Collector, scrollFeed, yearRange } from "./collect.mjs";
-import { archivePosts, saveArchive, saveMedia } from "./archive.mjs";
+import { archivePosts, mergePosts, saveArchive, saveMedia } from "./archive.mjs";
 import * as linkedin from "./platforms/linkedin.mjs";
 import * as instagram from "./platforms/instagram.mjs";
 import * as stories from "./platforms/stories.mjs";
@@ -130,7 +130,7 @@ export async function capture({ platforms, year, out, handles = {}, profile, lim
             onProgress: (p, i, n) => log(`${name}: ${i}/${n} ${p.date.slice(0, 10)} ${p.problems.length ? "PROBLEM " + p.problems[0] : (p.files?.length ?? 0) + " files"}`),
           });
           previous.platforms[name] = { ...summary, capturedAt: new Date().toISOString(), problems: done.filter((p) => p.problems.length).length };
-          previous.posts = [...previous.posts.filter((p) => p.platform !== name), ...done].sort((a, b) => new Date(a.date) - new Date(b.date));
+          previous.posts = mergePosts(previous.posts, name, done);
         });
       } catch (e) { failures.push(`${name}: ${e.message}`); log(`${name}: FAILED ${e.message}`); }
       await saveArchive(out, previous);
