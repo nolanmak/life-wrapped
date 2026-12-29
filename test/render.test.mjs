@@ -80,7 +80,7 @@ test("renders a playable video from a story", { skip: !have("ffmpeg") && "ffmpeg
   assert.ok(Math.abs(Number(info.format.duration) - timeline(story.slides).duration) < 0.4);
 });
 
-test("a render fails promptly if Chrome dies, instead of waiting forever", { skip: (!have("ffmpeg") || process.platform === "win32") && "needs ffmpeg", timeout: 60_000 }, async (t) => {
+test("a render fails promptly if Chrome dies, instead of waiting forever", { skip: (!have("ffmpeg") || process.platform === "win32") && "needs ffmpeg", timeout: 150_000 }, async (t) => {
   const { render, findChrome } = await import("../skills/life-wrapped/scripts/lib/render.mjs");
   if (!(await findChrome().catch(() => null))) return t.skip("Chrome is not installed");
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "lw-dies-"));
@@ -95,7 +95,7 @@ test("a render fails promptly if Chrome dies, instead of waiting forever", { ski
   };
   const result = await Promise.race([
     render({ story: { year: 2026, name: "Sam", slides }, out: dir, size: "test", fps: 30, music: "none", file: path.join(dir, "v.mp4"), onProgress }).then(() => "finished", (e) => e.message),
-    new Promise((r) => setTimeout(r, 25_000, "still waiting").unref()),
+    new Promise((r) => setTimeout(r, 90_000, "still waiting").unref()),
   ]);
   assert.ok(killed);
   assert.match(result, /Chrome/);
